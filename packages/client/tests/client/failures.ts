@@ -196,14 +196,23 @@ export const describeFailures = (
 			h.env.state.online = true;
 			const before = h.remote.pulls();
 
+			// Focus is heard: it runs a sync, which ends where `offline` left it.
 			h.env.fire('focus');
-			await device.edit('c1', note.id, 'two\n');
+			await reaches(h.scheduler, 'idle');
+			expect(h.remote.pulls()).toBeGreaterThan(before);
 
+			// So is an edit: its debounce is armed, and its push goes when that is
+			// due. Waited for rather than raced against the focus's sync, which
+			// sends the edit only where it is queued before that sync pushes.
+			await device.edit('c1', note.id, 'two\n');
+			await vi.waitFor(() => {
+				expect(h.env.pending()).toContain(DEBOUNCE);
+			});
+			h.env.advance(DEBOUNCE);
 			await vi.waitFor(() => {
 				expect(h.remote.fake.contentAt(note.path)).toContain('two');
 			});
 			await reaches(h.scheduler, 'idle');
-			expect(h.remote.pulls()).toBeGreaterThan(before);
 		});
 
 		it('refreshes a token the provider refuses, and carries on', async () => {
