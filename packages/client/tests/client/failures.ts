@@ -196,8 +196,14 @@ export const describeFailures = (
 			h.env.state.online = true;
 			const before = h.remote.pulls();
 
-			h.env.fire('focus');
+			// The edit is queued before the focus, so the focus's run is what
+			// sends it. Queued after, it can land once that run has read the
+			// queue, and then only its debounce would send it, which this fake
+			// clock never brings due: the test would fail on how fast the
+			// device's store is, not on the scheduler being deaf. Deaf, the
+			// focus is ignored, and nothing is sent.
 			await device.edit('c1', note.id, 'two\n');
+			h.env.fire('focus');
 
 			await vi.waitFor(() => {
 				expect(h.remote.fake.contentAt(note.path)).toContain('two');
