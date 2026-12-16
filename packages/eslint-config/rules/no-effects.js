@@ -64,17 +64,23 @@ export const noEffects = {
 		const sources = new Set(['react']);
 		const modules = context.options[0]?.allowed ?? [];
 		const hint = context.options[0]?.hint;
-		const fallback =
-			modules.length === 0
-				? 'No module of this repository may call an effect: if nothing here fits, say so and propose the controlled hook, and its module for hardening.effects.allow in eslint.config.js, rather than writing an effect here.'
-				: `If nothing here fits, the lifecycle belongs in a narrow, named hook, with its tests, in a module that may call an effect (${modules.join(', ')}): use what it exports.`;
+		const owned = modules.length > 0;
+		const fallback = owned
+			? `If nothing here fits, the lifecycle belongs in a narrow, named hook, with its tests, in a module that may call an effect (${modules.join(', ')}): use what it exports.`
+			: hint === undefined
+				? 'No module of this repository may call an effect: use a hook this repository already imports, and only if none fits, say so and propose the controlled hook, and its module for hardening.effects.allow in eslint.config.js, rather than writing an effect here.'
+				: 'No module of this repository may call an effect: if nothing here fits, use a hook it imports.';
 		const hinted = (text) => (hint === undefined ? text : `${text} ${hint}`);
+		const LATEST =
+			'A callback that must read the latest value without subscribing again is a useLatest-style hook that reads the function its component was last committed with';
 		const endings = {
 			effect: hinted(fallback),
 			effectEvent: hinted(
-				modules.length === 0
-					? 'A callback that must read the latest value without subscribing again is a useLatest-style hook that reads the function its component was last committed with, and this repository has no module that may call an effect yet: propose one that exports it, for hardening.effects.allow in eslint.config.js, rather than writing an effect event here.'
-					: `A callback that must read the latest value without subscribing again is what the controlled module exports for it, a useLatest-style hook that reads the function its component was last committed with. ${fallback}`
+				owned
+					? `A callback that must read the latest value without subscribing again is what the controlled module exports for it, a useLatest-style hook that reads the function its component was last committed with. ${fallback}`
+					: hint === undefined
+						? `${LATEST}: use the one this repository already imports, and only if it has none, say so and propose a module that exports one, for hardening.effects.allow in eslint.config.js, rather than writing an effect event here.`
+						: `${LATEST}: use the one this repository imports.`
 			),
 		};
 		const report = (node, name) => {

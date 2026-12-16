@@ -1840,6 +1840,7 @@ The build is where the code that runs in a browser or a Worker is held to it: `p
 `pnpm pack:check` packs every package as npm would receive it and loads each entry it exports in plain Node, with only what that package declares beside it, and with `cloudflare:workers`, which only a Worker has, stood in for.
 
 Lint refuses a React effect and a platform timer in source outside the client's `effects.ts` and `timers.ts`, and every comment but an export's JSDoc, a tool's directive and a bare vendor URL ([record 0004](decisions/0004-lint-hardening.md)).
+`@skysa/client` exports what those two modules export, `useLatest`, `setTimer`, `sleep` and `afterThis`, so an app builds on the same primitives rather than keeping copies; its own lint never reaches into `node_modules`, so importing them needs no allow-list entry.
 The comment lines that were here before are counted per file in `eslint-suppressions.json`, which only goes down: delete one, then run `pnpm lint:prune`.
 
 Everything else about skysa-notes — its history, its resolved questions, what is not planned, its GitHub setup — is in sections 10, 12, 14 and 15 of [its own document](https://github.com/skysa-org/skysa-notes/blob/main/docs/ARCHITECTURE.md).

@@ -10,6 +10,8 @@ const TIMERS = new Set([
 const SCHEDULER = new Set(['scheduler']);
 const SCHEDULED = new Set(['postTask', 'yield']);
 const PROMISE = new Set(['Promise']);
+const REFLECT = new Set(['Reflect']);
+const SYMBOL = new Set(['Symbol']);
 const SETTLED = new Set(['then', 'catch', 'finally']);
 const GLOBAL_OBJECTS = new Set(['globalThis', 'window', 'self', 'global']);
 const TIMER_MODULES = new Set(['timers', 'node:timers', 'timers/promises', 'node:timers/promises']);
@@ -22,8 +24,11 @@ const nameOf = (node) => {
 	return undefined;
 };
 
-const propertyOf = (node) =>
-	node.computed && node.property.type === 'Identifier' ? undefined : nameOf(node.property);
+const literalKey = (node) =>
+	(node.type === 'Literal' && typeof node.value === 'string') ||
+	(node.type === 'TemplateLiteral' && node.expressions.length === 0)
+		? nameOf(node)
+		: undefined;
 
 const WRAPPERS = new Set([
 	'ChainExpression',
@@ -34,10 +39,43 @@ const WRAPPERS = new Set([
 ]);
 const unwrap = (node) => (WRAPPERS.has(node.type) ? unwrap(node.expression) : node);
 
+const named = (key, computed) => {
+	if (!computed) return nameOf(key);
+	const bare = unwrap(key);
+	return bare.type === 'Identifier' ? undefined : nameOf(bare);
+};
+
+const propertyOf = (node) => named(node.property, node.computed);
+
 const keyOf = (property) =>
-	property.type !== 'Property' || (property.computed && property.key.type === 'Identifier')
-		? undefined
-		: nameOf(property.key);
+	property.type === 'Property' ? named(property.key, property.computed) : undefined;
+
+const WELL_KNOWN_SYMBOLS = new Set([
+	'asyncDispose',
+	'asyncIterator',
+	'dispose',
+	'hasInstance',
+	'isConcatSpreadable',
+	'iterator',
+	'match',
+	'matchAll',
+	'replace',
+	'search',
+	'species',
+	'split',
+	'toPrimitive',
+	'toStringTag',
+	'unscopables',
+]);
+
+const isNumber = (node) =>
+	(node.type === 'Literal' && typeof node.value === 'number') ||
+	(node.type === 'UnaryExpression' &&
+		(node.operator === '-' || node.operator === '+') &&
+		node.argument.type === 'Literal' &&
+		typeof node.argument.value === 'number');
+
+const DESTRUCTURING = new Set(['ArrayPattern', 'RestElement']);
 
 const unwrapDefault = (node) => (node.type === 'AssignmentPattern' ? node.left : node);
 
@@ -67,6 +105,12 @@ export const noTimers = {
 				'Where time itself is the feature (a debounce, a retry, an expiry), the code takes its clock as a port it is handed, a `setTimer(callback, ms)` that returns its cancel, so a test can drive it.',
 				'{{allowed}}',
 			].join(' '),
+			dynamic: [
+				"'{{name}}' reads a global object by a key worked out at run time, which cannot be shown not to be a timer, so it is not written in product code.",
+				'Name the property where it is read, so the lint can judge it.',
+				'If it is a timer or a deferral, one that waits for something to be ready patches a race and leaves it there: await the promise, the event or the store change that says it is ready.',
+				'{{allowed}}',
+			].join(' '),
 			deferral: [
 				"'{{name}}' is a deferral, and is not called in product code: it runs the rest later, which patches a race the way a timer does and leaves it there.",
 				'Await the promise, the event or the store change that says the thing is ready, and put right the order things happen in.',
@@ -88,17 +132,22 @@ export const noTimers = {
 		const { sourceCode } = context;
 		const modules = context.options[0]?.allowed ?? [];
 		const hint = context.options[0]?.hint;
-		const fallback =
-			modules.length === 0
-				? 'No module of this repository may call a timer: if time is the feature, say so and propose the controlled timer module for hardening.timers.allow in eslint.config.js, rather than calling one here.'
-				: `Only the controlled timer module calls the platform's timers (${modules.join(', ')}): build the port on what it exports.`;
+		const owned = modules.length > 0;
+		const fallback = owned
+			? `Only the controlled timer module calls the platform's timers (${modules.join(', ')}): build the port on what it exports.`
+			: hint === undefined
+				? 'No module of this repository may call a timer: if time is the feature, build the port on the clock this repository already imports, and only if it has none, say so and propose the controlled timer module for hardening.timers.allow in eslint.config.js, rather than calling one here.'
+				: 'No module of this repository may call a timer: if time is the feature, build the port on the clock it imports.';
 		const hinted = (text) => (hint === undefined ? text : `${text} ${hint}`);
 		const endings = {
 			timer: hinted(fallback),
+			dynamic: hinted(fallback),
 			deferral: hinted(
-				modules.length === 0
-					? 'This repository has no controlled timer module yet: propose one that exports afterThis(callback), for hardening.timers.allow in eslint.config.js, rather than deferring here.'
-					: `Code that must run once what is running now has finished calls the controlled timer module's afterThis(callback), the one sanctioned deferral. ${fallback}`
+				owned
+					? `Code that must run once what is running now has finished calls the controlled timer module's afterThis(callback), the one sanctioned deferral. ${fallback}`
+					: hint === undefined
+						? 'Code that must run once what is running now has finished calls the afterThis(callback) of the clock this repository already imports, the one sanctioned deferral; only if it has none, say so and propose a controlled timer module that exports one, for hardening.timers.allow in eslint.config.js, rather than deferring here.'
+						: 'Code that must run once what is running now has finished calls the afterThis(callback) of the clock this repository imports, the one sanctioned deferral.'
 			),
 		};
 		const report = (
@@ -160,6 +209,18 @@ export const noTimers = {
 					isGlobalNamed(names, init, new Set([...seen, init]))
 				);
 			}
+			if (node.type === 'CallExpression') {
+				const [target, key, ...rest] = reflectArguments(node) ?? [];
+				const name =
+					key === undefined || target.type === 'SpreadElement' || rest.length > 0
+						? undefined
+						: literalKey(unwrap(key));
+				return (
+					name !== undefined &&
+					names.has(name) &&
+					isGlobalNamed(GLOBAL_OBJECTS, target, seen)
+				);
+			}
 			if (node.type !== 'MemberExpression') return false;
 			const name = propertyOf(node);
 			return (
@@ -169,6 +230,93 @@ export const noTimers = {
 			);
 		};
 		const isGlobalObject = (node) => isGlobalNamed(GLOBAL_OBJECTS, node);
+		const isSymbol = (wrapped) => {
+			const node = unwrap(wrapped);
+			if (node.type === 'MemberExpression')
+				return (
+					!node.computed &&
+					WELL_KNOWN_SYMBOLS.has(propertyOf(node)) &&
+					isGlobalNamed(SYMBOL, node.object)
+				);
+			if (node.type !== 'CallExpression') return false;
+			const callee = unwrap(node.callee);
+			return (
+				isGlobalNamed(SYMBOL, callee) ||
+				(callee.type === 'MemberExpression' &&
+					propertyOf(callee) === 'for' &&
+					isGlobalNamed(SYMBOL, callee.object))
+			);
+		};
+		const isDynamicKey = (wrapped) => {
+			const node = unwrap(wrapped);
+			return (
+				node.type !== 'PrivateIdentifier' &&
+				!isNumber(node) &&
+				literalKey(node) === undefined &&
+				!isSymbol(node)
+			);
+		};
+		const reportDynamic = (node) => {
+			context.report({
+				node,
+				messageId: 'dynamic',
+				data: { name: sourceCode.getText(node), allowed: endings.dynamic },
+			});
+		};
+		const isWrittenTo = (node) => {
+			const { parent: up } = node;
+			return (
+				(up.type === 'AssignmentExpression' && up.left === node && up.operator === '=') ||
+				(up.type === 'UnaryExpression' && up.operator === 'delete') ||
+				DESTRUCTURING.has(up.type) ||
+				(up.type === 'AssignmentPattern' && up.left === node) ||
+				(up.type === 'Property' &&
+					up.value === node &&
+					up.parent.type === 'ObjectPattern') ||
+				((up.type === 'ForOfStatement' || up.type === 'ForInStatement') && up.left === node)
+			);
+		};
+		const isReflectGet = (wrapped) => {
+			const node = unwrap(wrapped);
+			return (
+				node.type === 'MemberExpression' &&
+				propertyOf(node) === 'get' &&
+				isGlobalNamed(REFLECT, node.object)
+			);
+		};
+		const reflectArguments = (node) => {
+			const callee = unwrap(node.callee);
+			if (isReflectGet(callee)) return node.arguments;
+			return callee.type === 'MemberExpression' &&
+				propertyOf(callee) === 'call' &&
+				isReflectGet(callee.object)
+				? node.arguments.slice(1)
+				: undefined;
+		};
+		const reflected = (node) => {
+			const args = reflectArguments(node);
+			if (args === undefined) return;
+			const [target, key] = args;
+			if (target === undefined) return;
+			if (target.type === 'SpreadElement' || key?.type === 'SpreadElement') {
+				if (target.type === 'SpreadElement' || isGlobalObject(target)) reportDynamic(node);
+				return;
+			}
+			if (key === undefined) return;
+			const [names, messageId] = isGlobalObject(target)
+				? [TIMERS, undefined]
+				: isGlobalNamed(SCHEDULER, target)
+					? [SCHEDULED, 'deferral']
+					: [undefined, undefined];
+			if (names === undefined) return;
+			const name = literalKey(unwrap(key));
+			if (name === undefined) {
+				if (isDynamicKey(key)) reportDynamic(node);
+				return;
+			}
+			if (names.has(name))
+				report(node, messageId === undefined ? name : `scheduler.${name}`, messageId);
+		};
 		const isResolved = (wrapped) => {
 			const node = unwrap(wrapped);
 			if (node.type !== 'CallExpression') return false;
@@ -181,6 +329,15 @@ export const noTimers = {
 		};
 		const destructured = (pattern, init) => {
 			if (pattern?.type !== 'ObjectPattern' || init === null || init === undefined) return;
+			if (isGlobalObject(init))
+				pattern.properties
+					.filter(
+						(property) =>
+							property.type === 'Property' &&
+							property.computed &&
+							isDynamicKey(property.key)
+					)
+					.forEach(reportDynamic);
 			const [names, messageId] = isGlobalObject(init)
 				? [TIMERS, undefined]
 				: [isGlobalNamed(SCHEDULER, init) ? SCHEDULED : new Set(), 'deferral'];
@@ -215,6 +372,14 @@ export const noTimers = {
 			},
 			MemberExpression: (node) => {
 				const name = propertyOf(node);
+				if (
+					name === undefined &&
+					node.computed &&
+					isDynamicKey(node.property) &&
+					!isWrittenTo(node) &&
+					(isGlobalObject(node.object) || isGlobalNamed(SCHEDULER, node.object))
+				)
+					reportDynamic(node);
 				if (name === undefined) return;
 				if (TIMERS.has(name) && isGlobalObject(node.object)) report(node, name);
 				if (SCHEDULED.has(name) && isGlobalNamed(SCHEDULER, node.object))
@@ -243,6 +408,7 @@ export const noTimers = {
 				if (fromTimers(node.source)) report(node, node.source.value);
 			},
 			CallExpression: (node) => {
+				reflected(node);
 				if (
 					node.callee.type === 'Identifier' &&
 					node.callee.name === 'require' &&

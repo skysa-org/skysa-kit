@@ -2,8 +2,10 @@ import { plugin } from '../plugin.js';
 import { bad, tester, ts } from './tester.js';
 
 const timer = (code, n = 1, extra = {}) => bad(code, 'timer', n, extra);
+const dynamic = (code, n = 1, extra = {}) => bad(code, 'dynamic', n, extra);
 const deferral = (code, n = 1, extra = {}) => bad(code, 'deferral', n, extra);
 const HINT = 'Use the clock in src/lib/timers.ts.';
+const KIT = 'Import setTimer, sleep or afterThis from @skysa/client.';
 const ending = (code, pattern, options = []) => ({
 	code,
 	filename: 'src/a.tsx',
@@ -52,6 +54,31 @@ tester.run('no-timers', plugin.rules['no-timers'], {
 		ts(
 			'const { scheduler } = queue; scheduler.postTask(f); const { Promise: P } = lib; P.resolve().then(f);'
 		),
+		ts(
+			"globalThis[Symbol.iterator]; window[Symbol.for('x')]; self[Symbol('y')]; window[0]; globalThis['document'];"
+		),
+		ts('const env: Record<string, number> = {}; env[key]; clock[`set${name}`]; frames[i];'),
+		ts("type T = (typeof globalThis)['setTimeout']; type U = Window[typeof key];"),
+		ts('const window = { [key]: 1 }; window[key]; const { [key]: v } = other;'),
+		ts('window[key] = value; delete globalThis[key];'),
+		ts(
+			"Reflect.get(globalThis, 'document'); Reflect.get(store, key); Reflect.get(window, Symbol.iterator);"
+		),
+		ts(
+			"const Reflect = { get: (o: object, k: string) => k }; Reflect.get(window, 'setTimeout');"
+		),
+		ts("Reflect.has(window, 'setTimeout'); Object.keys(window);"),
+		ts(
+			"window['document' as string]; globalThis[('location')!]; const { ['document' as string]: d } = window;"
+		),
+		ts('[window[key]] = values; ({ a: window[key] } = source); [...globalThis[key]] = rest;'),
+		ts('[window[key] = 1] = values; for (window[key] of values); window[-1]; window[+2];'),
+		ts(
+			"Reflect.get(window, 'document').title; Reflect.get(store, 'scheduler').postTask(f); Reflect.get(scheduler, 'other');"
+		),
+		ts('Reflect.get.call(Reflect, store, key); Reflect.get(store, ...keys);'),
+		ts('globalThis[Symbol.asyncIterator]; window[Symbol.toStringTag];'),
+		ts("const scheduler = { a: 1 }; scheduler[key]; Reflect.get(scheduler, 'postTask');"),
 	],
 	invalid: [
 		timer('setTimeout(() => {}, 0);'),
@@ -111,6 +138,64 @@ tester.run('no-timers', plugin.rules['no-timers'], {
 		deferral('const { Promise: P } = window; P.resolve().then(f);'),
 		deferral('const { scheduler: s = other } = self; const t = s; t.yield();'),
 		deferral('@dec(scheduler.postTask(f)) class D {}'),
+		dynamic(
+			"globalThis['set' + 'Timeout'](run, 1); window[name](run); self[`set${kind}`](run);",
+			3
+		),
+		dynamic(
+			'(globalThis as any)[key](run); const g = globalThis; g[key](run); window?.[key]?.(run);',
+			3
+		),
+		dynamic('globalThis.window[key](run); const { [key]: later } = self;', 2),
+		timer(
+			'window.setTimeout.call(window, run, 1); globalThis.setTimeout.apply(null, [run, 1]);',
+			2
+		),
+		timer('const later = window.setTimeout.bind(window); setTimeout.call(null, run, 1);', 2),
+		timer(
+			"Reflect.get(globalThis, 'setTimeout')(run, 1); Reflect.get(window, `queueMicrotask`)(run);",
+			2
+		),
+		timer("(Reflect.get(self as any, 'setInterval') as Interval)(run, 1);"),
+		timer(
+			'Reflect.apply(setTimeout, globalThis, [run, 1]); Reflect.apply(window.setTimeout, window, [run]);',
+			2
+		),
+		deferral("new (Reflect.get(window, 'MessageChannel'))();"),
+		dynamic('Reflect.get(globalThis, key)(run); Reflect.get(window, ...keys);', 2),
+		dynamic("globalThis.Reflect.get(self, 'set' + name)(run);"),
+		timer(
+			"window['setTimeout' as string](run, 1); globalThis['setTimeout' as const](run, 1); window[('setTimeout')!](run, 1);",
+			3
+		),
+		timer(
+			"window['setTimeout' satisfies string](run, 1); const { ['setTimeout' as string]: later } = window;",
+			2
+		),
+		deferral("new window['MessageChannel' as string]();"),
+		dynamic(
+			'(window[name] ??= noop)(run, 1); const later = (globalThis[key] ||= fallback); window[key] += 1;',
+			3
+		),
+		dynamic('window[key] &&= f; scheduler[key](run); globalThis.scheduler[name](run);', 3),
+		timer("Reflect.get(window, 'window').setTimeout(run, 1);"),
+		timer("Reflect.get.call(Reflect, window, 'setTimeout')(run, 1);"),
+		deferral(
+			"Reflect.get(globalThis, 'scheduler').postTask(run); Reflect.get(scheduler, 'postTask')(run);",
+			2
+		),
+		deferral("Reflect.get(window, 'Promise').resolve().then(f);"),
+		dynamic("Reflect.get(...[window, 'setTimeout'])(run, 1); Reflect.get(scheduler, key);", 2),
+		dynamic("(Symbol as any).t = 'setTimeout'; window[(Symbol as any).t](run, 1);"),
+		ending(
+			'window[key](run);',
+			/^'window\[key\]' reads a global object by a key worked out at run time.* \(src\/timers\.ts\): build the port on what it exports\. Use the clock in src\/lib\/timers\.ts\.$/u,
+			[{ allowed: ['src/timers.ts'], hint: HINT }]
+		),
+		ending(
+			'Reflect.get(window, key);',
+			/in eslint\.config\.js, rather than calling one here\.$/u
+		),
 		ending('setTimeout(f, 1);', /in eslint\.config\.js, rather than calling one here\.$/u),
 		ending(
 			'setTimeout(f, 1);',
@@ -124,8 +209,26 @@ tester.run('no-timers', plugin.rules['no-timers'], {
 		),
 		ending(
 			'Promise.resolve().then(f);',
-			"'Promise.resolve().then' is a deferral, and is not called in product code: it runs the rest later, which patches a race the way a timer does and leaves it there. Await the promise, the event or the store change that says the thing is ready, and put right the order things happen in. This repository has no controlled timer module yet: propose one that exports afterThis(callback), for hardening.timers.allow in eslint.config.js, rather than deferring here. Use the clock in src/lib/timers.ts.",
-			[{ hint: HINT }]
+			"'Promise.resolve().then' is a deferral, and is not called in product code: it runs the rest later, which patches a race the way a timer does and leaves it there. Await the promise, the event or the store change that says the thing is ready, and put right the order things happen in. Code that must run once what is running now has finished calls the afterThis(callback) of the clock this repository imports, the one sanctioned deferral. Import setTimer, sleep or afterThis from @skysa/client.",
+			[{ hint: KIT }]
+		),
+		ending(
+			'setTimeout(f, 1);',
+			/ No module of this repository may call a timer: if time is the feature, build the port on the clock it imports\. Import setTimer, sleep or afterThis from @skysa\/client\.$/u,
+			[{ hint: KIT }]
+		),
+		ending(
+			'window[key](run);',
+			/ build the port on the clock it imports\. Import setTimer, sleep or afterThis from @skysa\/client\.$/u,
+			[{ hint: KIT }]
+		),
+		ending(
+			'setTimeout(f, 1);',
+			/ build the port on the clock this repository already imports, and only if it has none, say so and propose the controlled timer module /u
+		),
+		ending(
+			'Promise.resolve().then(f);',
+			/ the afterThis\(callback\) of the clock this repository already imports, the one sanctioned deferral; only if it has none, say so and propose /u
 		),
 	],
 });
