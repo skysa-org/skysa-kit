@@ -42,4 +42,21 @@ describe('useLatest', () => {
 		rerender(<Parent value={2} />);
 		expect(seen).toEqual({ own: [1, 2], childLayout: [1, 2], childPassive: [1, 2] });
 	});
+
+	it('gives a cleanup the value being entered, while its own closure holds the one being left', () => {
+		const flushed: Readonly<{ latest: string; closed: string }>[] = [];
+		const Saver = ({ noteKey }: Readonly<{ noteKey: string }>) => {
+			const key = useLatest(noteKey);
+			useEffect(
+				() => () => {
+					flushed.push({ latest: key(), closed: noteKey });
+				},
+				[key, noteKey]
+			);
+			return null;
+		};
+		const { rerender } = render(<Saver noteKey="a" />);
+		rerender(<Saver noteKey="b" />);
+		expect(flushed).toEqual([{ latest: 'b', closed: 'a' }]);
+	});
 });
