@@ -2,6 +2,14 @@ import { plugin } from '../plugin.js';
 import { bad, tester, ts } from './tester.js';
 
 const effect = (code, n = 1) => bad(code, 'effect', n);
+const event = (code, n = 1) => bad(code, 'effectEvent', n);
+const HINT = 'Use the hooks in src/lib/effects.ts.';
+const ending = (code, pattern, options = []) => ({
+	code,
+	filename: 'src/a.tsx',
+	options,
+	errors: [{ message: pattern }],
+});
 
 tester.run('no-effects', plugin.rules['no-effects'], {
 	valid: [
@@ -13,7 +21,10 @@ tester.run('no-effects', plugin.rules['no-effects'], {
 		ts("import React from 'react'; React.useState(0); type T = typeof React.useEffect;"),
 		ts("import * as R from 'react'; const x = { useEffect: 1 }; x.useEffect; R.useMemo;"),
 		ts('const React = { useEffect: (f: () => void) => f() }; React.useEffect(() => {});'),
-		ts("import { useEffectEvent } from 'react';"),
+		ts("import { useEffectEvent } from './mine.js'; useEffectEvent(() => {});"),
+		ts('const React = { useEffectEvent: (f: () => void) => f }; React.useEffectEvent(f);'),
+		ts("import type { useEffectEvent } from 'react';"),
+		ts("import React from 'react'; type T = typeof React.useEffectEvent;"),
 		ts("import { useState as R } from 'react'; R.useEffect; const S = R; S.useEffect;"),
 		ts("const m = await import('./mine.js'); m.useEffect(() => {}); const { useEffect } = m;"),
 	],
@@ -43,5 +54,33 @@ tester.run('no-effects', plugin.rules['no-effects'], {
 		effect("import * as R from 'react'; (R satisfies object).useInsertionEffect;"),
 		effect("import React from 'react'; const f = ({ useEffect } = React) => useEffect;"),
 		effect("import React from 'react'; let e; ({ useEffect: e } = React);"),
+		event("import { useEffectEvent } from 'react'; const onTick = useEffectEvent(() => {});"),
+		event("import { useEffectEvent as latest } from 'react';"),
+		event("import React from 'react'; React.useEffectEvent(() => {});"),
+		event('React.useEffectEvent(() => {}); React?.useEffectEvent?.(f);', 2),
+		event("import * as R from 'react'; R['useEffectEvent']; (R as any).useEffectEvent;", 2),
+		event("import React from 'react'; const R = React; const { useEffectEvent } = R;"),
+		event("const { useEffectEvent } = await import('react');"),
+		event("export { useEffectEvent } from 'react';"),
+		event("import React from 'react'; const f = ({ useEffectEvent: e } = React) => e;"),
+		ending(
+			"import { useEffect } from 'react';",
+			/in eslint\.config\.js, rather than writing an effect here\.$/u
+		),
+		ending(
+			"import { useEffect } from 'react';",
+			/\(src\/effects\.ts\): use what it exports\. Use the hooks in src\/lib\/effects\.ts\.$/u,
+			[{ allowed: ['src/effects.ts'], hint: HINT }]
+		),
+		ending(
+			"import { useEffectEvent } from 'react';",
+			/^'useEffectEvent' .* an effect under another name.* what the controlled module exports for it, a useLatest-style hook .* \(src\/effects\.ts\): use what it exports\. Use the hooks in src\/lib\/effects\.ts\.$/u,
+			[{ allowed: ['src/effects.ts'], hint: HINT }]
+		),
+		ending(
+			"import { useEffectEvent } from 'react';",
+			"'useEffectEvent' is not used in product code: an effect event only has meaning inside an effect, so outside the controlled module it is an effect under another name, with the same unseen order and stale closures. A callback that must read the latest value without subscribing again is a useLatest-style hook that reads the function its component was last committed with, and this repository has no module that may call an effect yet: propose one that exports it, for hardening.effects.allow in eslint.config.js, rather than writing an effect event here. Use the hooks in src/lib/effects.ts.",
+			[{ hint: HINT }]
+		),
 	],
 });

@@ -105,20 +105,23 @@ export const noComments = {
 				'Comments are not written here: nothing checks one, so it goes stale, and it is where a workaround gets explained instead of fixed.',
 				'Delete it, and put what it says where it is held to: what the code does, in a name; what must not happen, in a type; how it behaves, in a test; why it is so, in docs/ARCHITECTURE.md or a decision record.',
 				'If it explains a workaround, fix what the workaround is for.',
-				'What stays is /** JSDoc */ directly on an exported declaration or a member of an exported type, which ships as its API documentation; a directive to a tool, such as eslint-disable-next-line with its rule and reason, or @ts-expect-error with its reason; and a comment that is nothing but a vendor documentation URL.',
+				'What stays is /** JSDoc */ directly on an exported declaration or a member of an exported type, which ships as its API documentation; a directive to a tool, such as eslint-disable-next-line with its rule and reason, or @ts-expect-error with its reason; and a comment that is nothing but a vendor documentation URL.{{hint}}',
 			].join(' '),
 			disable: [
 				"'{{rule}}' is not switched off in a comment: the rule is the architecture, and a line that opts out of it is the workaround it is there to stop.",
 				'Do what its message says.',
-				'If this file really is one of the controlled modules, that is a change to the allow-list in eslint.config.js, proposed and reviewed as one.',
+				'If this file really is one of the controlled modules, that is a change to the allow-list in eslint.config.js, proposed and reviewed as one.{{hint}}',
 			].join(' '),
 			blanket:
-				'An eslint-disable names the rule it switches off and gives its reason after ` -- `: one that names no rule switches off every rule, the architecture among them.',
+				'An eslint-disable names the rule it switches off and gives its reason after ` -- `: one that names no rule switches off every rule, the architecture among them.{{hint}}',
 		},
 		schema: [
 			{
 				type: 'object',
-				properties: { directives: { type: 'array', items: { type: 'string' } } },
+				properties: {
+					directives: { type: 'array', items: { type: 'string' } },
+					hint: { type: 'string', minLength: 1 },
+				},
 				additionalProperties: false,
 			},
 		],
@@ -128,6 +131,8 @@ export const noComments = {
 		const extra = (context.options[0]?.directives ?? []).map(
 			(source) => new RegExp(source, 'u')
 		);
+		const given = context.options[0]?.hint;
+		const hint = given === undefined ? '' : ` ${given}`;
 		const typedByJsdoc = /\.[cm]?jsx?$/u.test(context.filename);
 
 		const exported = new Set(
@@ -220,13 +225,17 @@ export const noComments = {
 					.map((comment) => ({ comment, problem: switchesOff(textOf(comment)) }))
 					.filter(({ problem }) => problem !== undefined)
 					.forEach(({ comment, problem }) => {
-						context.report({ loc: comment.loc, ...problem });
+						context.report({
+							loc: comment.loc,
+							messageId: problem.messageId,
+							data: { ...problem.data, hint },
+						});
 					});
 				comments
 					.filter((comment) => !allowed(comment))
 					.flatMap(lines)
 					.forEach((loc) => {
-						context.report({ loc, messageId: 'comment' });
+						context.report({ loc, messageId: 'comment', data: { hint } });
 					});
 			},
 		};

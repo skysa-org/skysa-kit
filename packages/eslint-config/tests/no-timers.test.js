@@ -2,6 +2,14 @@ import { plugin } from '../plugin.js';
 import { bad, tester, ts } from './tester.js';
 
 const timer = (code, n = 1, extra = {}) => bad(code, 'timer', n, extra);
+const deferral = (code, n = 1, extra = {}) => bad(code, 'deferral', n, extra);
+const HINT = 'Use the clock in src/lib/timers.ts.';
+const ending = (code, pattern, options = []) => ({
+	code,
+	filename: 'src/a.tsx',
+	options,
+	errors: [{ message: pattern }],
+});
 
 tester.run('no-timers', plugin.rules['no-timers'], {
 	valid: [
@@ -22,6 +30,28 @@ tester.run('no-timers', plugin.rules['no-timers'], {
 			'const { clearTimeout, setTimeout: s } = clock; const require = (a: string) => a; require("timers");'
 		),
 		ts('interface E { setTimeout: (f: () => void) => void; queueMicrotask(): void }'),
+		ts('const a = await Promise.resolve(x); const b = Promise.resolve(); return b;'),
+		ts('const p = Promise.resolve(1); p.then(f); Promise.all([a]).then(f); load().then(f);'),
+		ts(
+			'const Promise = { resolve: () => ({ then: (f: () => void) => f() }) };\nPromise.resolve().then(f);'
+		),
+		ts('Promise.reject(e).catch(f); const r = Promise.resolve; type T = Promise<void>;'),
+		ts(
+			'const scheduler = { postTask: (f: () => void) => f() };\nscheduler.postTask(f); scheduler.yield;'
+		),
+		ts("import { scheduler } from './scheduler.js'; scheduler.postTask(f);"),
+		ts('const run = (scheduler: Queue) => scheduler.yield();'),
+		ts(
+			'let c: MessageChannel | undefined; let p: MessagePort; type C = typeof MessageChannel;'
+		),
+		ts('const MessageChannel = class {}; new MessageChannel();'),
+		ts('const s = { scheduler: 1 }; s.scheduler; other.scheduler.postTask(f);'),
+		ts(
+			"import { scheduler, Promise } from './mine.js';\n@dec(scheduler.postTask(f)) class D {}\n@dec(Promise.resolve().then(f)) class E {}"
+		),
+		ts(
+			'const { scheduler } = queue; scheduler.postTask(f); const { Promise: P } = lib; P.resolve().then(f);'
+		),
 	],
 	invalid: [
 		timer('setTimeout(() => {}, 0);'),
@@ -59,5 +89,43 @@ tester.run('no-timers', plugin.rules['no-timers'], {
 		timer("export * from 'node:timers';"),
 		timer("const t = await import('node:timers/promises'); const u = require('timers');", 2),
 		timer("import 'node:timers'; import { type Timer, setTimeout as s } from 'timers';", 2),
+		deferral('Promise.resolve().then(run);'),
+		deferral('void Promise.resolve(x).then(run).catch(f);'),
+		deferral(
+			'Promise.resolve().catch(f); Promise.resolve().finally(f); Promise.resolve()?.then(f);',
+			3
+		),
+		deferral("globalThis.Promise.resolve().then(f); window.Promise['resolve']().then(f);", 2),
+		deferral('const P = Promise; P.resolve().then(f); (Promise.resolve() as any).then(f);', 2),
+		deferral('const channel = new MessageChannel(); channel.port1.onmessage = run;'),
+		deferral('new window.MessageChannel(); new globalThis.MessageChannel();', 2),
+		deferral('const C = MessageChannel; const { MessageChannel: D } = self;', 2),
+		deferral('scheduler.postTask(run); await scheduler.yield();', 2),
+		deferral(
+			"globalThis.scheduler.postTask(run); window.scheduler.yield(); self.scheduler['postTask'](run);",
+			3
+		),
+		deferral('const s = scheduler; s.postTask(run); (scheduler as any).yield();', 2),
+		deferral('const { postTask, yield: later } = scheduler;', 2),
+		deferral('const { scheduler } = globalThis; scheduler.postTask(f);'),
+		deferral('const { Promise: P } = window; P.resolve().then(f);'),
+		deferral('const { scheduler: s = other } = self; const t = s; t.yield();'),
+		deferral('@dec(scheduler.postTask(f)) class D {}'),
+		ending('setTimeout(f, 1);', /in eslint\.config\.js, rather than calling one here\.$/u),
+		ending(
+			'setTimeout(f, 1);',
+			/\(src\/timers\.ts\): build the port on what it exports\. Use the clock in src\/lib\/timers\.ts\.$/u,
+			[{ allowed: ['src/timers.ts'], hint: HINT }]
+		),
+		ending(
+			'Promise.resolve().then(f);',
+			/^'Promise\.resolve\(\)\.then' is a deferral.* afterThis\(callback\), the one sanctioned deferral\. Only the controlled timer module calls the platform's timers \(src\/timers\.ts\): build the port on what it exports\. Use the clock in src\/lib\/timers\.ts\.$/u,
+			[{ allowed: ['src/timers.ts'], hint: HINT }]
+		),
+		ending(
+			'Promise.resolve().then(f);',
+			"'Promise.resolve().then' is a deferral, and is not called in product code: it runs the rest later, which patches a race the way a timer does and leaves it there. Await the promise, the event or the store change that says the thing is ready, and put right the order things happen in. This repository has no controlled timer module yet: propose one that exports afterThis(callback), for hardening.timers.allow in eslint.config.js, rather than deferring here. Use the clock in src/lib/timers.ts.",
+			[{ hint: HINT }]
+		),
 	],
 });

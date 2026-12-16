@@ -11,20 +11,27 @@ Asked for: refuse all three in lint, with a message that says what to do instead
   `skysa()` puts their blocks after the repo's own `blocks`, so a repo block that sets one `'off'` changes nothing; only the options under `hardening` exempt a file.
 - **Each message is the architecture, not a ban.**
   `no-effects` says to compute a derived value during render, to read an outside store through `useSyncExternalStore`, to handle what the user did in its handler, to reset with a `key`, and otherwise to use the narrow hook the allow-listed module exports.
+  For `useEffectEvent` it says that an effect event only has meaning inside an effect, so outside the controlled module it is an effect under another name, and that a callback that must read the latest value without subscribing again is the controlled module's `useLatest`-style hook.
   `no-timers` says to await what says a thing is ready and put the order right, to derive UI state during render, to give a request its deadline with `AbortSignal.timeout(ms)`, and, where time is the feature, to take the clock as a port that a test can drive.
+  For a deferral it says the same of the race, and that code that must run once what is running now has finished calls the controlled timer module's `afterThis(callback)`, the one sanctioned deferral.
+  Where no module is allow-listed yet, both say instead to propose the module that would export it.
   `no-comments` says where each kind of comment belongs instead: a name, a type, a test, this document or a record.
 - **Opt-in, by key.**
   `skysa({ hardening: { effects, timers, comments } })` switches each rule on by its key.
+  Each key takes a `hint`, a nonempty sentence that each of that rule's messages ends with, so an app names its own primitives (`'Use the hooks in src/lib/effects.ts.'`) where the kit's message can only describe them.
+  Without one, the message is the rule's own.
   Default-on would fail every app's lint on its next update, which `.changeset/README.md` counts as a major; the default can move to on with the next one.
 - **Where effects and timers are refused.**
   In source (`**/src/**/*.{ts,tsx}`, or the `files` a repo gives), outside `*.test.*` files and the repo's allow-list.
   Tests drive clocks from outside and may wait.
   A `tests` folder inside source is built and shipped with it, so it is held to both rules like the rest of source.
-  `no-effects` refuses `useEffect`, `useLayoutEffect` and `useInsertionEffect` from `react`: imported by name, renamed or re-exported; reached as a member of the default or namespace import, of the `default` specifier, of `await import('react')`, of a `const` alias of any of these, or of the global `React`, through a type assertion or `!`; and destructured from any of these in a declaration, an assignment or a default parameter.
+  `no-effects` refuses `useEffect`, `useLayoutEffect`, `useInsertionEffect` and `useEffectEvent` from `react`: imported by name, renamed or re-exported; reached as a member of the default or namespace import, of the `default` specifier, of `await import('react')`, of a `const` alias of any of these, or of the global `React`, through a type assertion or `!`; and destructured from any of these in a declaration, an assignment or a default parameter.
   `no-timers` refuses `setTimeout`, `setInterval`, `setImmediate`, `requestAnimationFrame`, `requestIdleCallback` and `queueMicrotask`: as globals; as members of `globalThis`, `window`, `self` or `global`, through a type assertion, `satisfies`, `!` or a `const` alias; destructured from them; and imported, re-exported, `import()`ed or `require`d from `timers` or `timers/promises`.
   `queueMicrotask` is among them because it is what is reached for once `setTimeout(0)` is refused.
+  So are the deferrals reached for next: a `.then`, `.catch` or `.finally` directly on a call of the global `Promise.resolve`; the global `MessageChannel`, constructed, aliased or destructured; and `postTask` and `yield` on the global `scheduler`, reached the same ways as a timer.
+  Awaiting `Promise.resolve(x)`, a `Promise.resolve()` with nothing chained on it, a `MessageChannel` named as a type, and a `scheduler` of the code's own are not refused.
   Clearing a timer, and `AbortSignal.timeout`, are not refused.
-  Known gaps, each a deliberate way around rather than one written by habit: `Promise.resolve().then`, `scheduler.postTask`, `import('react').then(...)`, a `let` alias, and a value passed through a function.
+  Known gaps, each a deliberate way around rather than one written by habit: a resolved promise held in a name before its `.then`, `import('react').then(...)`, a `let` alias, and a value passed through a function.
 - **The kit's controlled modules.**
   `packages/client/src/effects.ts` is the only module of the kit that calls an effect, and exports only `useLatest`, which reads the function a component was last committed with.
   `packages/client/src/timers.ts` is the only one that calls the platform's timers, and exports `setTimer(callback, ms)`, which returns its cancel, `sleep(ms)` and `afterThis(callback)`.

@@ -120,4 +120,77 @@ describe('skysa()', () => {
 		expect(await rulesFor(options, 'src/gen/b.ts')).toEqual({});
 		expect(await rulesFor(options, 'scripts/x.mjs')).toEqual({});
 	});
+
+	it('hands each rule its hint, and no hint where none is given', async () => {
+		const hinted = {
+			effects: { allow: ['src/effects.ts'], hint: 'Use the hooks in src/effects.ts.' },
+			timers: { hint: 'Use the clock in src/timers.ts.' },
+			comments: { hint: 'Record why in docs/decisions/.' },
+		};
+		const rules = await rulesFor({ hardening: hinted }, 'packages/a/src/b.ts');
+		expect(rules['skysa/no-effects'][1]).toEqual({
+			allowed: ['src/effects.ts'],
+			hint: 'Use the hooks in src/effects.ts.',
+		});
+		expect(rules['skysa/no-timers'][1]).toEqual({
+			allowed: [],
+			hint: 'Use the clock in src/timers.ts.',
+		});
+		expect(rules['skysa/no-comments'][1]).toEqual({
+			directives: [],
+			hint: 'Record why in docs/decisions/.',
+		});
+		const plain = await rulesFor({ hardening }, 'packages/a/src/b.ts');
+		expect(Object.values(plain).map((entry) => entry[1])).not.toContainEqual(
+			expect.objectContaining({ hint: expect.anything() })
+		);
+	});
+
+	it('ends each message with the hint it is given, through to the lint', async () => {
+		const files = ['app/**/*.js'];
+		const effects = { files, hint: 'Use the hooks in src/lib/effects.ts.' };
+		const timers = { files, hint: 'Use the clock in src/lib/timers.ts.' };
+		const comments = { files, hint: 'Record why in docs/decisions/.' };
+		const lint = async (hardening) => {
+			const eslint = new ESLint({
+				cwd: root,
+				overrideConfigFile: true,
+				overrideConfig: skysa({ root, hardening }),
+			});
+			const [result] = await eslint.lintText(
+				"// Why.\nimport { useEffect } from 'react';\nsetTimeout(useEffect, 1);\n",
+				{ filePath: join(root, 'app/x.js') }
+			);
+			return Object.fromEntries(
+				result.messages.map(({ ruleId, message }) => [ruleId, message])
+			);
+		};
+		const hinted = await lint({ effects, timers, comments });
+		expect(hinted['skysa/no-effects']).toMatch(/\. Use the hooks in src\/lib\/effects\.ts\.$/u);
+		expect(hinted['skysa/no-timers']).toMatch(/\. Use the clock in src\/lib\/timers\.ts\.$/u);
+		expect(hinted['skysa/no-comments']).toMatch(/URL\. Record why in docs\/decisions\/\.$/u);
+		const plain = await lint({ effects: { files }, timers: { files }, comments: { files } });
+		expect(plain['skysa/no-effects']).toMatch(/rather than writing an effect here\.$/u);
+		expect(plain['skysa/no-timers']).toMatch(/rather than calling one here\.$/u);
+		expect(plain['skysa/no-comments']).toMatch(/vendor documentation URL\.$/u);
+	});
+
+	it('refuses an empty hint rather than ending each message with a space', async () => {
+		const files = ['app/**/*.js'];
+		const lint = (hardening) =>
+			new ESLint({
+				cwd: root,
+				overrideConfigFile: true,
+				overrideConfig: skysa({ root, hardening }),
+			}).lintText('setTimeout(f, 1);\n', { filePath: join(root, 'app/x.js') });
+		await expect(lint({ timers: { files, hint: '' } })).rejects.toThrow(
+			/no-timers.*\n.*shorter than 1 character/u
+		);
+		await expect(lint({ effects: { files, hint: '' } })).rejects.toThrow(
+			/no-effects.*\n.*shorter than 1 character/u
+		);
+		await expect(lint({ comments: { files, hint: '' } })).rejects.toThrow(
+			/no-comments.*\n.*shorter than 1 character/u
+		);
+	});
 });

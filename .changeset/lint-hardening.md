@@ -1,12 +1,13 @@
 ---
 '@skysa/eslint-config': minor
 '@skysa/client': patch
+'@skysa/server': patch
 ---
 
 The shared lint can refuse what an agent reaches for to patch over a design, each with a message that says what to write instead:
 
-- `skysa/no-effects` refuses `useEffect`, `useLayoutEffect` and `useInsertionEffect` in source, imported, renamed, re-exported, destructured, or reached through `React.`, a namespace or `default` import, `await import('react')` or a `const` alias of one.
-- `skysa/no-timers` refuses `setTimeout`, `setInterval`, `setImmediate`, `requestAnimationFrame`, `requestIdleCallback` and `queueMicrotask` in source, as globals, through `globalThis`, `window`, `self` or `global` (cast, aliased or destructured), or from `node:timers`, however it is imported or re-exported.
+- `skysa/no-effects` refuses `useEffect`, `useLayoutEffect`, `useInsertionEffect` and `useEffectEvent` in source, imported, renamed, re-exported, destructured, or reached through `React.`, a namespace or `default` import, `await import('react')` or a `const` alias of one.
+- `skysa/no-timers` refuses `setTimeout`, `setInterval`, `setImmediate`, `requestAnimationFrame`, `requestIdleCallback` and `queueMicrotask` in source, as globals, through `globalThis`, `window`, `self` or `global` (cast, aliased or destructured), or from `node:timers`, however it is imported or re-exported; and the deferrals that stand in for a timer: a `.then`, `.catch` or `.finally` straight on `Promise.resolve(…)`, `new MessageChannel()`, and the global `scheduler.postTask` and `scheduler.yield`.
 - `skysa/no-comments` refuses every comment but `/** JSDoc */` directly on an exported declaration or a member of an exported type, a directive to a tool in the form that tool reads, and a comment that is nothing but a URL, one problem per line; and it refuses an `eslint-disable` that names a `skysa/` rule or no rule at all.
 
 They are off until an app asks for them, by key, through a new `hardening` option of `skysa()`:
@@ -15,12 +16,15 @@ They are off until an app asks for them, by key, through a new `hardening` optio
 skysa({
 	root: import.meta.dirname,
 	hardening: {
-		effects: { allow: ['src/effects.ts'] },
-		timers: { allow: ['src/timers.ts'] },
-		comments: {},
+		effects: { allow: ['src/effects.ts'], hint: 'Use the hooks in src/effects.ts.' },
+		timers: { allow: ['src/timers.ts'], hint: 'Use setTimer, sleep or afterThis from src/timers.ts.' },
+		comments: { hint: 'Say why in docs/decisions/.' },
 	},
 });
 ```
+
+Each key's `hint` is optional: a nonempty sentence that every message of that rule ends with, so the message names your own primitives rather than describing them.
+Leave it out and the message is the rule's own.
 
 Effects and timers are refused in `**/src/**/*.{ts,tsx}`, or the `files` given, outside `*.test.*` files and the `allow` globs, which name the app's own controlled modules.
 Comments are refused in every code file; `comments` takes `files`, `ignores` and `directives`, regular expression sources for the app's own tool directives.
@@ -33,3 +37,4 @@ Add `eslint-suppressions.json` to `.prettierignore`, since ESLint writes it in i
 
 `@skysa/client` calls no effect or timer of its own outside two internal modules, and `useConnectCodeHeldUntil` now calls `onLapse` as the store reports the lapse, just before the render that shows it, rather than in the commit after, so a code let go of after its end is told as a lapse even where another is held straight after it in the same task.
 `useInstanceConfig` renders `{ kind: 'asking' }` on a server, as it did before.
+`@skysa/server` asks a relay hub to close a revoked grant's sockets without first deferring through `Promise.resolve().then`; a hub that throws or rejects is still logged and still leaves the revoke a success.

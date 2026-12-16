@@ -250,6 +250,8 @@ const TESTS = [...TEST_FILES, '**/tests/**/*.ts', '**/tests/**/*.tsx'];
 
 const CODE = ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'];
 
+const hinted = (options, hint) => (hint === undefined ? options : { ...options, hint });
+
 const hardened = ({ effects, timers, comments }) => [
 	...(effects === undefined
 		? []
@@ -257,7 +259,12 @@ const hardened = ({ effects, timers, comments }) => [
 				{
 					files: effects.files ?? SOURCE,
 					ignores: [...TEST_FILES, ...(effects.allow ?? [])],
-					rules: { 'skysa/no-effects': ['error', { allowed: effects.allow ?? [] }] },
+					rules: {
+						'skysa/no-effects': [
+							'error',
+							hinted({ allowed: effects.allow ?? [] }, effects.hint),
+						],
+					},
 				},
 			]),
 	...(timers === undefined
@@ -266,7 +273,12 @@ const hardened = ({ effects, timers, comments }) => [
 				{
 					files: timers.files ?? SOURCE,
 					ignores: [...TEST_FILES, ...(timers.allow ?? [])],
-					rules: { 'skysa/no-timers': ['error', { allowed: timers.allow ?? [] }] },
+					rules: {
+						'skysa/no-timers': [
+							'error',
+							hinted({ allowed: timers.allow ?? [] }, timers.hint),
+						],
+					},
 				},
 			]),
 	...(comments === undefined
@@ -276,7 +288,10 @@ const hardened = ({ effects, timers, comments }) => [
 					files: comments.files ?? CODE,
 					ignores: comments.ignores ?? [],
 					rules: {
-						'skysa/no-comments': ['error', { directives: comments.directives ?? [] }],
+						'skysa/no-comments': [
+							'error',
+							hinted({ directives: comments.directives ?? [] }, comments.hint),
+						],
 					},
 				},
 			]),
@@ -297,15 +312,22 @@ const hardened = ({ effects, timers, comments }) => [
  * - `blocks`: the repo's own config blocks: its boundaries and layers.
  * - `hardening`: the `skysa/*` rules the repo switches on, each by its key, and
  *   each after `blocks`, so a block of the repo's cannot switch it off.
- *   - `effects: { files, allow }`: `skysa/no-effects`, React's effects refused
- *     in `files` (`SOURCE` by default) but the `.test.` files and the `allow`
- *     globs, its controlled hooks. A `tests` folder in source is source.
- *   - `timers: { files, allow }`: `skysa/no-timers`, the platform's timers
- *     refused the same way but the `allow` globs, its controlled timer module.
- *   - `comments: { files, ignores, directives }`: `skysa/no-comments`, in
- *     `files` (every code file by default) but `ignores`, with `directives` as
- *     regular expression sources for the repo's own tool directives. `{}` for
- *     the defaults.
+ *   - `effects: { files, allow, hint }`: `skysa/no-effects`, React's effects
+ *     and `useEffectEvent` refused in `files` (`SOURCE` by default) but the
+ *     `.test.` files and the `allow` globs, its controlled hooks. A `tests`
+ *     folder in source is source.
+ *   - `timers: { files, allow, hint }`: `skysa/no-timers`, the platform's
+ *     timers and the deferrals that stand in for one (`Promise.resolve().then`,
+ *     `MessageChannel`, `scheduler.postTask` and `scheduler.yield`) refused the
+ *     same way but the `allow` globs, its controlled timer module.
+ *   - `comments: { files, ignores, directives, hint }`: `skysa/no-comments`,
+ *     in `files` (every code file by default) but `ignores`, with `directives`
+ *     as regular expression sources for the repo's own tool directives. `{}`
+ *     for the defaults.
+ *   - `hint`, in each: a sentence each of that rule's messages ends with, to
+ *     name the repo's own primitives, such as
+ *     `'Use the hooks in src/lib/effects.ts.'`. Left out, the message
+ *     is the rule's own.
  *   A key left out leaves its rule off; the plugin is registered either way.
  */
 export const skysa = ({

@@ -13,6 +13,14 @@ const own = [
 	...readdirSync(at('rules')).map((name) => `rules/${name}`),
 ].map((path) => ({ code: readFileSync(at(path), 'utf8'), filename: at(path) }));
 
+const HINT = 'Record why in docs/decisions/.';
+const ending = (code, pattern, options = []) => ({
+	code,
+	filename: 'src/a.tsx',
+	options,
+	errors: [{ message: pattern }],
+});
+
 const comment = (code, n = 1, messageId = 'comment', extra = {}) => bad(code, messageId, n, extra);
 
 tester.run('no-comments', plugin.rules['no-comments'], {
@@ -130,6 +138,22 @@ tester.run('no-comments', plugin.rules['no-comments'], {
 			{
 				filename: 'scripts/a.mjs',
 			}
+		),
+		ending('// Why it is so.', /a vendor documentation URL\.$/u),
+		ending(
+			'// Why it is so.',
+			/a vendor documentation URL\. Record why in docs\/decisions\/\.$/u,
+			[{ hint: HINT }]
+		),
+		ending(
+			'/* eslint-disable skysa/no-timers -- it is the clock */',
+			/proposed and reviewed as one\. Record why in docs\/decisions\/\.$/u,
+			[{ hint: HINT }]
+		),
+		ending(
+			'// eslint-disable-next-line\nconsole.log(1);',
+			/the architecture among them\. Record why in docs\/decisions\/\.$/u,
+			[{ hint: HINT }]
 		),
 	],
 });

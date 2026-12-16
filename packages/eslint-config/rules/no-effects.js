@@ -1,4 +1,5 @@
-const EFFECTS = new Set(['useEffect', 'useLayoutEffect', 'useInsertionEffect']);
+const EVENT = 'useEffectEvent';
+const EFFECTS = new Set(['useEffect', 'useLayoutEffect', 'useInsertionEffect', EVENT]);
 
 const nameOf = (node) => {
 	if (node.type === 'Identifier') return node.name;
@@ -42,11 +43,18 @@ export const noEffects = {
 				'State that starts again for another item is a `key` on the component.',
 				'{{allowed}}',
 			].join(' '),
+			effectEvent: [
+				"'{{name}}' is not used in product code: an effect event only has meaning inside an effect, so outside the controlled module it is an effect under another name, with the same unseen order and stale closures.",
+				'{{allowed}}',
+			].join(' '),
 		},
 		schema: [
 			{
 				type: 'object',
-				properties: { allowed: { type: 'array', items: { type: 'string' } } },
+				properties: {
+					allowed: { type: 'array', items: { type: 'string' } },
+					hint: { type: 'string', minLength: 1 },
+				},
 				additionalProperties: false,
 			},
 		],
@@ -55,12 +63,31 @@ export const noEffects = {
 		const { sourceCode } = context;
 		const sources = new Set(['react']);
 		const modules = context.options[0]?.allowed ?? [];
-		const allowed =
+		const hint = context.options[0]?.hint;
+		const fallback =
 			modules.length === 0
-				? 'No module of this repository may call an effect: if none of these fits, say so and propose the controlled hook, and its module for hardening.effects.allow in eslint.config.js, rather than writing an effect here.'
-				: `If none of these fits, the lifecycle belongs in a narrow, named hook, with its tests, in a module that may call an effect (${modules.join(', ')}): use what it exports.`;
+				? 'No module of this repository may call an effect: if nothing here fits, say so and propose the controlled hook, and its module for hardening.effects.allow in eslint.config.js, rather than writing an effect here.'
+				: `If nothing here fits, the lifecycle belongs in a narrow, named hook, with its tests, in a module that may call an effect (${modules.join(', ')}): use what it exports.`;
+		const hinted = (text) => (hint === undefined ? text : `${text} ${hint}`);
+		const endings = {
+			effect: hinted(fallback),
+			effectEvent: hinted(
+				modules.length === 0
+					? 'A callback that must read the latest value without subscribing again is a useLatest-style hook that reads the function its component was last committed with, and this repository has no module that may call an effect yet: propose one that exports it, for hardening.effects.allow in eslint.config.js, rather than writing an effect event here.'
+					: `A callback that must read the latest value without subscribing again is what the controlled module exports for it, a useLatest-style hook that reads the function its component was last committed with. ${fallback}`
+			),
+		};
 		const report = (node, name) => {
-			context.report({ node, messageId: 'effect', data: { name, allowed } });
+			const messageId = name === EVENT ? 'effectEvent' : 'effect';
+			context.report({ node, messageId, data: { name, allowed: endings[messageId] } });
+		};
+		const resolved = (node) => {
+			const found = (scope) =>
+				scope === null
+					? undefined
+					: (scope.references.find(({ identifier }) => identifier === node) ??
+						found(scope.upper));
+			return found(sourceCode.getScope(node));
 		};
 
 		const fromReact = (source) => source?.type === 'Literal' && sources.has(source.value);
@@ -69,11 +96,10 @@ export const noEffects = {
 			if (node.type === 'AwaitExpression')
 				return node.argument.type === 'ImportExpression' && fromReact(node.argument.source);
 			if (node.type !== 'Identifier') return false;
-			const variable = sourceCode
-				.getScope(node)
-				.references.find(({ identifier }) => identifier === node)?.resolved;
-			if (variable === null || variable === undefined || variable.defs.length === 0)
-				return node.name === 'React';
+			const reference = resolved(node);
+			if (reference === undefined) return false;
+			const variable = reference.resolved;
+			if (variable === null || variable.defs.length === 0) return node.name === 'React';
 			if (
 				variable.defs.some(
 					(def) =>
