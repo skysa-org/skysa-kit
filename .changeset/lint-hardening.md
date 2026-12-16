@@ -1,0 +1,35 @@
+---
+'@skysa/eslint-config': minor
+'@skysa/client': patch
+---
+
+The shared lint can refuse what an agent reaches for to patch over a design, each with a message that says what to write instead:
+
+- `skysa/no-effects` refuses `useEffect`, `useLayoutEffect` and `useInsertionEffect` in source, imported, renamed, re-exported, destructured, or reached through `React.`, a namespace or `default` import, `await import('react')` or a `const` alias of one.
+- `skysa/no-timers` refuses `setTimeout`, `setInterval`, `setImmediate`, `requestAnimationFrame`, `requestIdleCallback` and `queueMicrotask` in source, as globals, through `globalThis`, `window`, `self` or `global` (cast, aliased or destructured), or from `node:timers`, however it is imported or re-exported.
+- `skysa/no-comments` refuses every comment but `/** JSDoc */` directly on an exported declaration or a member of an exported type, a directive to a tool in the form that tool reads, and a comment that is nothing but a URL, one problem per line; and it refuses an `eslint-disable` that names a `skysa/` rule or no rule at all.
+
+They are off until an app asks for them, by key, through a new `hardening` option of `skysa()`:
+
+```js
+skysa({
+	root: import.meta.dirname,
+	hardening: {
+		effects: { allow: ['src/effects.ts'] },
+		timers: { allow: ['src/timers.ts'] },
+		comments: {},
+	},
+});
+```
+
+Effects and timers are refused in `**/src/**/*.{ts,tsx}`, or the `files` given, outside `*.test.*` files and the `allow` globs, which name the app's own controlled modules.
+Comments are refused in every code file; `comments` takes `files`, `ignores` and `directives`, regular expression sources for the app's own tool directives.
+The rules' blocks come after the app's `blocks`, so a block of the app's cannot switch one off.
+The plugin is exported as `plugin`, and registered by `skysa()` whether or not a rule is on.
+A comment that disables a rule silences the rule itself, so `switchedOff(code, filename)` is exported too: it reads a file with inline config ignored and returns each comment that switches a `skysa/` rule off, or every rule, for an app's own test to run over its files.
+
+An app with comments already in place can count them rather than rewrite them: `eslint . --suppress-rule skysa/no-comments` writes `eslint-suppressions.json`, which `eslint .` reads, and `eslint . --prune-suppressions` lowers it as they are deleted.
+Add `eslint-suppressions.json` to `.prettierignore`, since ESLint writes it in its own format.
+
+`@skysa/client` calls no effect or timer of its own outside two internal modules, and `useConnectCodeHeldUntil` now calls `onLapse` as the store reports the lapse, just before the render that shows it, rather than in the commit after, so a code let go of after its end is told as a lapse even where another is held straight after it in the same task.
+`useInstanceConfig` renders `{ kind: 'asking' }` on a server, as it did before.

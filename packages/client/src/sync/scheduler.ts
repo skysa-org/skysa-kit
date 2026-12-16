@@ -22,6 +22,7 @@ import {
 
 import type { ApiClient, Denial, Refusal } from '../api/client.js';
 import type { CredentialStore } from '../store/credentials.js';
+import { setTimer } from '../timers.js';
 import type { RelayFactory, RelayLink } from './relay.js';
 import { createTokenSource, type Refused, type TokenSource, type TokenStates } from './tokens.js';
 
@@ -182,12 +183,7 @@ export const browserEnvironment = (): SchedulerEnvironment => ({
 			target.removeEventListener(event, handler);
 		};
 	},
-	setTimer: (callback, ms) => {
-		const id = setTimeout(callback, ms);
-		return () => {
-			clearTimeout(id);
-		};
-	},
+	setTimer,
 	// Web Locks are shared by every tab of the origin, which is the point: two
 	// tabs are two schedulers over one database. A browser without them gets
 	// one run at a time per tab, which is what the scheduler promises anyway.

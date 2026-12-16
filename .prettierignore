@@ -7,3 +7,4 @@ LICENSE
 
 # Prose is hand-formatted; Prettier rewrites markdown tables into unreadable diffs.
 *.md
+eslint-suppressions.json

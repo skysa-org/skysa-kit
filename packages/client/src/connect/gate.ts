@@ -1,8 +1,9 @@
 import type { ConnectCodeCheck, EntitlementCode } from '@skysa/protocol';
 import { cell } from '@skysa/storage';
-import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 
 import { type ApiClient, ApiError } from '../api/client.js';
+import { useLatest } from '../effects.js';
 import {
 	connectCodeTried,
 	dropConnectCode,
@@ -14,6 +15,7 @@ import {
 	storedConnectCode,
 	watchConnectCode,
 } from '../store/connectCode.js';
+import { setTimer } from '../timers.js';
 
 /**
  * The rules of an operator's gate (docs/ARCHITECTURE.md §6, "The gate"),
@@ -274,8 +276,58 @@ export const codeWasRefused = ({
 	(code === undefined || code === 'not_allowed') &&
 	heldConnectCodeRecord()?.shown === true;
 
-/** The longest delay `setTimeout` takes as meant; one longer fires at once. */
 const LONGEST_TIMER_MS = 2 ** 31 - 1;
+
+type Lapse = (code: string) => void;
+
+const NOT_YET = Symbol('not yet');
+
+const followingToItsEnd =
+	(told: () => Lapse | undefined) =>
+	(listener: () => void): (() => void) => {
+		const showing = cell<HeldConnectCode | undefined>(undefined);
+		const judged = cell<HeldConnectCode | typeof NOT_YET | undefined>(NOT_YET);
+		const armed = cell<Readonly<{ until: number | undefined; cancel?: () => void }>>({
+			until: undefined,
+		});
+		const wake = (until: number): void => {
+			const now = Date.now();
+			if (until <= now) {
+				forgetLapsedConnectCode(now);
+				return;
+			}
+			const cancel = setTimer(
+				() => {
+					wake(until);
+				},
+				Math.min(until - now, LONGEST_TIMER_MS)
+			);
+			armed.current = { until, cancel };
+		};
+		const follow = (): void => {
+			const stored = storedConnectCode();
+			if (judged.current === stored) return;
+			judged.current = stored;
+			const before = showing.current;
+			const now = Date.now();
+			showing.current = stored?.shown === true && stored.until > now ? stored : undefined;
+			if (before !== undefined && stored === undefined && before.until <= now)
+				told()?.(before.code);
+			if (stored?.until === armed.current.until) return;
+			armed.current.cancel?.();
+			armed.current = { until: stored?.until };
+			if (stored !== undefined) wake(stored.until);
+		};
+		const stop = watchConnectCode(() => {
+			follow();
+			listener();
+		});
+		follow();
+		return () => {
+			stop();
+			armed.current.cancel?.();
+		};
+	};
 
 /**
  * Until when this device holds a code the gate took, for a gate showing it.
@@ -283,56 +335,29 @@ const LONGEST_TIMER_MS = 2 ** 31 - 1;
  * take or drop one, and this one ask about it again, each telling the store's
  * watchers. The hold also ends by the clock, which tells no one, so a timer
  * lets it go as it ends, and a render reads no clock. A hold found already
- * ended as the hook mounts is let go of at once, and shown so as soon as React
- * has subscribed to the store, which may be just after the first paint: React
- * subscribes in a passive effect, and a forced render from an effect is what
- * lint forbids. A browser runs a timer that came due while the tab
- * slept as it wakes, and any other read past the end lets it go too; until
- * then, for as long as a timer is late, this is the end that has passed.
+ * ended as the hook mounts is let go of as soon as React has subscribed to
+ * the store, which may be just after the first paint. A browser runs a timer
+ * that came due while the tab slept as it wakes, and any other read past the
+ * end lets it go too; until then, for as long as a timer is late, this is the
+ * end that has passed.
  *
  * `onLapse` is told which code it was, where a code the person typed, and
  * this hook showed while it was good, is let go of after its end, in this
- * tab or another. It is not told where one is dropped before its end, or
- * where anything else is held in its place: the field holds that now. A drop
- * that a tab asleep meanwhile sees only after the end is, as far as it can
- * tell, a lapse. It is never told a value the policy gave to hold, which is
- * never shown, or a code that had run out before the hook could show it.
+ * tab or another, as the store tells of it and before the render that shows
+ * it. It is not told where one is dropped before its end, or where anything
+ * else is held in its place: the field holds that now. A code let go of after
+ * its end is a lapse even where another is held straight after, in the same
+ * task, since the store tells of each. A drop that a tab asleep meanwhile
+ * sees only after the end is, as far as it can tell, a lapse. It is never
+ * told a value the policy gave to hold, which is never shown, or a code that
+ * had run out before the hook could show it.
  *
  * A hold may run a year, longer than a browser's timer can count (2³¹ ms,
  * about 25 days, past which it fires at once), so the timer wakes at its
  * longest and is set again from there until the hold has truly ended.
  */
 export const useConnectCodeHeldUntil = (onLapse?: (code: string) => void): number | undefined => {
-	const stored = useSyncExternalStore(watchConnectCode, storedConnectCode);
-	const until = stored?.until;
-	const showing = useRef<HeldConnectCode | undefined>(undefined);
-	// The latest, so a new function each render neither runs the effect below
-	// again nor is missed by it.
-	const told = useRef(onLapse);
-	useLayoutEffect(() => {
-		told.current = onLapse;
-	});
-	useLayoutEffect(() => {
-		const before = showing.current;
-		const now = Date.now();
-		showing.current = stored?.shown === true && stored.until > now ? stored : undefined;
-		if (before === undefined || stored !== undefined) return;
-		if (before.until <= now) told.current?.(before.code);
-	}, [stored]);
-	useLayoutEffect(() => {
-		if (until === undefined) return;
-		const timer = cell<ReturnType<typeof setTimeout> | undefined>(undefined);
-		const wake = () => {
-			// One reading of the clock, for the end and for letting it go.
-			const now = Date.now();
-			// A timer that fires early, or a clock that counts coarsely, is set again.
-			if (until <= now) forgetLapsedConnectCode(now);
-			else timer.current = setTimeout(wake, Math.min(until - now, LONGEST_TIMER_MS));
-		};
-		wake();
-		return () => {
-			clearTimeout(timer.current);
-		};
-	}, [until]);
-	return until;
+	const told = useLatest(onLapse);
+	const [watch] = useState(() => followingToItsEnd(told));
+	return useSyncExternalStore(watch, storedConnectCode)?.until;
 };

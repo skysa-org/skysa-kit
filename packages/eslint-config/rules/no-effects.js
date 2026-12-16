@@ -1,0 +1,153 @@
+const EFFECTS = new Set(['useEffect', 'useLayoutEffect', 'useInsertionEffect']);
+
+const nameOf = (node) => {
+	if (node.type === 'Identifier') return node.name;
+	if (node.type === 'Literal' && typeof node.value === 'string') return node.value;
+	if (node.type === 'TemplateLiteral' && node.expressions.length === 0)
+		return node.quasis[0].value.cooked;
+	return undefined;
+};
+
+const propertyOf = (node) =>
+	node.computed && node.property.type === 'Identifier' ? undefined : nameOf(node.property);
+
+const WRAPPERS = new Set([
+	'ChainExpression',
+	'TSNonNullExpression',
+	'TSAsExpression',
+	'TSSatisfiesExpression',
+	'TSTypeAssertion',
+]);
+const unwrap = (node) => (WRAPPERS.has(node.type) ? unwrap(node.expression) : node);
+
+const keyOf = (property) =>
+	property.type !== 'Property' || (property.computed && property.key.type === 'Identifier')
+		? undefined
+		: nameOf(property.key);
+
+export const noEffects = {
+	meta: {
+		type: 'problem',
+		docs: {
+			description:
+				"React's effects are called only by the framework's controlled modules, never by product code.",
+		},
+		messages: {
+			effect: [
+				"'{{name}}' is not used in product code: an effect runs after render, in an order no reviewer sees, and it is where stale closures, missed cleanups and doubled requests come from.",
+				'Write what the code is doing instead.',
+				'A value worked out from props or state is computed during render, with no state and no effect.',
+				'Something outside React that changes is a store read through useSyncExternalStore, whose subscribe starts and stops what the store needs.',
+				'Something the user did is handled in its event handler.',
+				'State that starts again for another item is a `key` on the component.',
+				'{{allowed}}',
+			].join(' '),
+		},
+		schema: [
+			{
+				type: 'object',
+				properties: { allowed: { type: 'array', items: { type: 'string' } } },
+				additionalProperties: false,
+			},
+		],
+	},
+	create: (context) => {
+		const { sourceCode } = context;
+		const sources = new Set(['react']);
+		const modules = context.options[0]?.allowed ?? [];
+		const allowed =
+			modules.length === 0
+				? 'No module of this repository may call an effect: if none of these fits, say so and propose the controlled hook, and its module for hardening.effects.allow in eslint.config.js, rather than writing an effect here.'
+				: `If none of these fits, the lifecycle belongs in a narrow, named hook, with its tests, in a module that may call an effect (${modules.join(', ')}): use what it exports.`;
+		const report = (node, name) => {
+			context.report({ node, messageId: 'effect', data: { name, allowed } });
+		};
+
+		const fromReact = (source) => source?.type === 'Literal' && sources.has(source.value);
+		const isReact = (wrapped, seen = new Set()) => {
+			const node = unwrap(wrapped);
+			if (node.type === 'AwaitExpression')
+				return node.argument.type === 'ImportExpression' && fromReact(node.argument.source);
+			if (node.type !== 'Identifier') return false;
+			const variable = sourceCode
+				.getScope(node)
+				.references.find(({ identifier }) => identifier === node)?.resolved;
+			if (variable === null || variable === undefined || variable.defs.length === 0)
+				return node.name === 'React';
+			if (
+				variable.defs.some(
+					(def) =>
+						def.type === 'ImportBinding' &&
+						fromReact(def.parent.source) &&
+						(def.node.type !== 'ImportSpecifier' ||
+							nameOf(def.node.imported) === 'default')
+				)
+			)
+				return true;
+			const [def] = variable.defs;
+			if (
+				variable.defs.length !== 1 ||
+				def.type !== 'Variable' ||
+				def.parent.kind !== 'const'
+			)
+				return false;
+			const init = def.node.id.type === 'Identifier' ? def.node.init : null;
+			return init !== null && !seen.has(init) && isReact(init, new Set([...seen, init]));
+		};
+		const destructured = (pattern, init) => {
+			if (pattern?.type !== 'ObjectPattern' || init === null || init === undefined) return;
+			if (!isReact(init)) return;
+			pattern.properties
+				.filter((property) => EFFECTS.has(keyOf(property)))
+				.forEach((property) => {
+					report(property, keyOf(property));
+				});
+		};
+
+		return {
+			ImportDeclaration: (node) => {
+				if (!sources.has(node.source.value) || node.importKind === 'type') return;
+				node.specifiers
+					.filter(
+						(specifier) =>
+							specifier.type === 'ImportSpecifier' &&
+							specifier.importKind !== 'type' &&
+							EFFECTS.has(nameOf(specifier.imported))
+					)
+					.forEach((specifier) => {
+						report(specifier, nameOf(specifier.imported));
+					});
+			},
+			ExportNamedDeclaration: (node) => {
+				if (node.source === null || node.source === undefined) return;
+				if (!sources.has(node.source.value) || node.exportKind === 'type') return;
+				node.specifiers
+					.filter(
+						(specifier) =>
+							specifier.exportKind !== 'type' && EFFECTS.has(nameOf(specifier.local))
+					)
+					.forEach((specifier) => {
+						report(specifier, nameOf(specifier.local));
+					});
+			},
+			ExportAllDeclaration: (node) => {
+				if (sources.has(node.source.value) && node.exportKind !== 'type')
+					report(node, 'useEffect');
+			},
+			MemberExpression: (node) => {
+				const name = propertyOf(node);
+				if (name !== undefined && EFFECTS.has(name) && isReact(node.object))
+					report(node, name);
+			},
+			VariableDeclarator: (node) => {
+				destructured(node.id, node.init);
+			},
+			AssignmentExpression: (node) => {
+				destructured(node.left, node.right);
+			},
+			AssignmentPattern: (node) => {
+				destructured(node.left, node.right);
+			},
+		};
+	},
+};

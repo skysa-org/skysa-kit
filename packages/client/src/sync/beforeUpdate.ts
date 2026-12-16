@@ -1,5 +1,6 @@
 import { cell } from '@skysa/storage';
 
+import { sleep } from '../timers.js';
 import type { SyncScheduler } from './scheduler.js';
 
 /**
@@ -107,10 +108,7 @@ export const makeWayWhenAsked = (
 export const makeWay = async (
 	scheduler: Pick<SyncScheduler, 'pause'>,
 	channel: UpdateChannel,
-	wait: (ms: number) => Promise<void> = (ms) =>
-		new Promise((resolve) => {
-			setTimeout(resolve, ms);
-		})
+	wait: (ms: number) => Promise<void> = sleep
 ): Promise<void> => {
 	channel.announce();
 	scheduler.pause();

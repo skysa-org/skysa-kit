@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 
+import { createStore, type Store } from '../store/emitter.js';
 import type { ApiClient, InstanceConfig } from './client.js';
 
 /** A server answer: still being asked, not reachable, or what it said. */
@@ -46,28 +47,31 @@ const configFor = (client: Asking): Promise<InstanceConfig> => {
 	return asking;
 };
 
+const answering = (
+	client: Asking,
+	answered: Store<Asked<InstanceConfig>>,
+	listener: () => void
+): (() => void) => {
+	const gone = new AbortController();
+	void configFor(client)
+		.then((value) => {
+			if (!gone.signal.aborted) answered.set({ kind: 'answered', value });
+		})
+		.catch(() => {
+			if (!gone.signal.aborted) answered.set({ kind: 'unreachable' });
+		});
+	const stop = answered.subscribe(listener);
+	return () => {
+		gone.abort();
+		stop();
+	};
+};
+
 export const useInstanceConfig = (client: Asking): Asked<InstanceConfig> => {
-	const [state, setState] = useState<Asked<InstanceConfig>>({ kind: 'asking' });
-
-	useEffect(() => {
-		// Each run's own: the component can go while the request is out, and
-		// answering into one that has is a leak; and a new client's run must not
-		// be answered by the old one's request settling late. A flag shared by
-		// every run — the ref this used to be — is set again by the next run as
-		// soon as the last is cleaned up, so it guarded the first and not the
-		// second.
-		const gone = new AbortController();
-		void configFor(client)
-			.then((value) => {
-				if (!gone.signal.aborted) setState({ kind: 'answered', value });
-			})
-			.catch(() => {
-				if (!gone.signal.aborted) setState({ kind: 'unreachable' });
-			});
-		return () => {
-			gone.abort();
-		};
-	}, [client]);
-
-	return state;
+	const [answered] = useState(() => createStore<Asked<InstanceConfig>>({ kind: 'asking' }));
+	const watch = useCallback(
+		(listener: () => void) => answering(client, answered, listener),
+		[client, answered]
+	);
+	return useSyncExternalStore(watch, answered.get, answered.get);
 };

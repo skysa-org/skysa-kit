@@ -39,16 +39,16 @@ What is expected of a change:
   [`.changeset/README.md`](.changeset/README.md) says which bump.
 - **Say why** for a new dependency, in the pull request description, and check the license.
   Anything a package ships must be MIT, Apache-2.0 or ISC; build- and test-time tools are held to a looser line, but say which it is.
-- **A doc comment says what the code promises, in one to five lines.**
-  It sits on the declaration it describes.
-  History and reasoning go in `docs/ARCHITECTURE.md`, a record in `docs/decisions/` or the pull request, and the comment links them by anchor (`docs/ARCHITECTURE.md#merge-before-the-copy`).
-  Older comments run longer; shorten one when you are changing what it describes.
+- **A comment is a doc comment on an export, a tool's directive, or a vendor URL, and nothing else** ([record 0004](docs/decisions/0004-lint-hardening.md)).
+  A doc comment says what the code promises, in one to five lines, and sits directly on an exported declaration or a member of an exported type, where it ships as the API's documentation.
+  Anything else goes where it is held to: what the code does in a name, what must not happen in a type, how it behaves in a test, and history and reasoning in `docs/ARCHITECTURE.md`, a record in `docs/decisions/` or the pull request.
+  Older comments are counted in `eslint-suppressions.json`; delete one when you are changing what it describes, then run `pnpm lint:prune`.
 - **Docs are one sentence per line**, so a diff shows the sentence that changed.
   Comments and docs are in American English; the docs test says where a British spelling has crept in.
 - **No `let`, no loops, no mutation** outside tests; the lint rules say so.
-  The few loops kept (a byte scan where recursion would go too deep) sit behind a disable comment that says why.
+  The few loops kept (a byte scan where recursion would go too deep) sit behind an `eslint-disable-next-line` that names its rules and says why after ` -- `.
   Each workaround has one helper: a value that changes is a `cell()` from `@skysa/storage` (`packages/storage/src/cell.ts`), and a set of listeners is `createEmitter` or `createStore` (`packages/client/src/store/emitter.ts`).
-- **Check the vendor docs** rather than assuming, for anything about a provider API — scopes, endpoints, conflict semantics — and put the URL in a comment.
+- **Check the vendor docs** rather than assuming, for anything about a provider API — scopes, endpoints, conflict semantics — and put the URL in a comment that is nothing but the URL.
 
 The hard rules in [`CLAUDE.md`](CLAUDE.md) apply to everyone, not just to the assistant: nothing in the kit names an app, document content never reaches the server, the server reads its configuration only from `createApp`, and no user data is ever lost on a sync conflict.
 

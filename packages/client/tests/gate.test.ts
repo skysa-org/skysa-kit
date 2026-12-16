@@ -742,6 +742,22 @@ describe('until when a gate shows the code held', () => {
 		expect(lapsed).not.toHaveBeenCalled();
 	});
 
+	it('is told of a lapse where a code past its end is dropped, though another is held straight after', () => {
+		vi.useFakeTimers({ now: NOW });
+		holdConnectCode('INVITE-7', 600, NOW);
+		const lapsed = vi.fn();
+		const { result } = renderHook(() => useConnectCodeHeldUntil(lapsed));
+
+		vi.setSystemTime(NOW + 600_010);
+		act(() => {
+			dropConnectCode();
+			holdConnectCode('INVITE-8', 600, NOW + 600_010);
+		});
+
+		expect(result.current).toBe(NOW + 1_200_010);
+		expect(lapsed).toHaveBeenCalledExactlyOnceWith('INVITE-7');
+	});
+
 	it('is never told of a value the policy gave to hold, which is never shown', () => {
 		vi.useFakeTimers({ now: NOW });
 		holdAcceptedCode('INVITE-7', { expiresIn: 600, hold: 'PASS-1' }, NOW);

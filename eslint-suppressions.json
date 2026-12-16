@@ -1,0 +1,1137 @@
+{
+  "eslint.config.js": {
+    "skysa/no-comments": {
+      "count": 62
+    }
+  },
+  "packages/client/src/api/client.ts": {
+    "skysa/no-comments": {
+      "count": 105
+    }
+  },
+  "packages/client/src/api/instanceConfig.ts": {
+    "skysa/no-comments": {
+      "count": 22
+    }
+  },
+  "packages/client/src/connect/gate.ts": {
+    "skysa/no-comments": {
+      "count": 64
+    }
+  },
+  "packages/client/src/index.ts": {
+    "skysa/no-comments": {
+      "count": 6
+    }
+  },
+  "packages/client/src/store/connectCode.ts": {
+    "skysa/no-comments": {
+      "count": 46
+    }
+  },
+  "packages/client/src/store/credentials.ts": {
+    "skysa/no-comments": {
+      "count": 32
+    }
+  },
+  "packages/client/src/store/emitter.ts": {
+    "skysa/no-comments": {
+      "count": 9
+    }
+  },
+  "packages/client/src/sync/beforeUpdate.ts": {
+    "skysa/no-comments": {
+      "count": 29
+    }
+  },
+  "packages/client/src/sync/providers.ts": {
+    "skysa/no-comments": {
+      "count": 43
+    }
+  },
+  "packages/client/src/sync/relay.ts": {
+    "skysa/no-comments": {
+      "count": 67
+    }
+  },
+  "packages/client/src/sync/scheduler.ts": {
+    "skysa/no-comments": {
+      "count": 380
+    }
+  },
+  "packages/client/src/sync/tokens.ts": {
+    "skysa/no-comments": {
+      "count": 37
+    }
+  },
+  "packages/client/src/sync/wakeLock.ts": {
+    "skysa/no-comments": {
+      "count": 26
+    }
+  },
+  "packages/client/tests/apiClient.test.ts": {
+    "skysa/no-comments": {
+      "count": 37
+    }
+  },
+  "packages/client/tests/beforeUpdate.test.ts": {
+    "skysa/no-comments": {
+      "count": 6
+    }
+  },
+  "packages/client/tests/client/changeRelay.ts": {
+    "skysa/no-comments": {
+      "count": 1
+    }
+  },
+  "packages/client/tests/client/clientStore.ts": {
+    "skysa/no-comments": {
+      "count": 2
+    }
+  },
+  "packages/client/tests/client/connection.ts": {
+    "skysa/no-comments": {
+      "count": 31
+    }
+  },
+  "packages/client/tests/client/device.ts": {
+    "skysa/no-comments": {
+      "count": 3
+    }
+  },
+  "packages/client/tests/client/failures.ts": {
+    "skysa/no-comments": {
+      "count": 97
+    }
+  },
+  "packages/client/tests/client/framed.ts": {
+    "skysa/no-comments": {
+      "count": 10
+    }
+  },
+  "packages/client/tests/client/memoryDevice.ts": {
+    "skysa/no-comments": {
+      "count": 63
+    }
+  },
+  "packages/client/tests/client/pausing.ts": {
+    "skysa/no-comments": {
+      "count": 15
+    }
+  },
+  "packages/client/tests/client/pushTiming.ts": {
+    "skysa/no-comments": {
+      "count": 17
+    }
+  },
+  "packages/client/tests/client/schedulerHarness.ts": {
+    "skysa/no-comments": {
+      "count": 10
+    }
+  },
+  "packages/client/tests/client/scheduling.ts": {
+    "skysa/no-comments": {
+      "count": 11
+    }
+  },
+  "packages/client/tests/client/tokenSource.ts": {
+    "skysa/no-comments": {
+      "count": 20
+    }
+  },
+  "packages/client/tests/clientStore.test.ts": {
+    "skysa/no-comments": {
+      "count": 3
+    }
+  },
+  "packages/client/tests/connectCode.test.ts": {
+    "skysa/no-comments": {
+      "count": 7
+    }
+  },
+  "packages/client/tests/fileOf.test.ts": {
+    "skysa/no-comments": {
+      "count": 2
+    }
+  },
+  "packages/client/tests/gate.load.test.ts": {
+    "skysa/no-comments": {
+      "count": 6
+    }
+  },
+  "packages/client/tests/gate.test.ts": {
+    "skysa/no-comments": {
+      "count": 28
+    }
+  },
+  "packages/client/tests/instanceConfig.test.tsx": {
+    "skysa/no-comments": {
+      "count": 8
+    }
+  },
+  "packages/client/tests/providers.test.ts": {
+    "skysa/no-comments": {
+      "count": 9
+    }
+  },
+  "packages/client/tests/relay.test.ts": {
+    "skysa/no-comments": {
+      "count": 22
+    }
+  },
+  "packages/client/tests/runBar.test.ts": {
+    "skysa/no-comments": {
+      "count": 4
+    }
+  },
+  "packages/client/tests/scheduler.connection.test.ts": {
+    "skysa/no-comments": {
+      "count": 4
+    }
+  },
+  "packages/client/tests/scheduler.failures.test.ts": {
+    "skysa/no-comments": {
+      "count": 3
+    }
+  },
+  "packages/client/tests/scheduler.pausing.test.ts": {
+    "skysa/no-comments": {
+      "count": 3
+    }
+  },
+  "packages/client/tests/scheduler.relay.test.ts": {
+    "skysa/no-comments": {
+      "count": 3
+    }
+  },
+  "packages/client/tests/scheduler.test.ts": {
+    "skysa/no-comments": {
+      "count": 3
+    }
+  },
+  "packages/client/tests/scheduler.timing.test.ts": {
+    "skysa/no-comments": {
+      "count": 3
+    }
+  },
+  "packages/client/tests/setup.ts": {
+    "skysa/no-comments": {
+      "count": 7
+    }
+  },
+  "packages/client/tests/support/fakes/environment.ts": {
+    "skysa/no-comments": {
+      "count": 5
+    }
+  },
+  "packages/client/tests/testing.ts": {
+    "skysa/no-comments": {
+      "count": 4
+    }
+  },
+  "packages/client/tests/tokens.test.ts": {
+    "skysa/no-comments": {
+      "count": 3
+    }
+  },
+  "packages/client/tests/wakeLock.test.ts": {
+    "skysa/no-comments": {
+      "count": 12
+    }
+  },
+  "packages/eslint-config/index.js": {
+    "skysa/no-comments": {
+      "count": 70
+    }
+  },
+  "packages/protocol/src/api.ts": {
+    "skysa/no-comments": {
+      "count": 20
+    }
+  },
+  "packages/protocol/src/index.ts": {
+    "skysa/no-comments": {
+      "count": 5
+    }
+  },
+  "packages/protocol/src/relay.ts": {
+    "skysa/no-comments": {
+      "count": 11
+    }
+  },
+  "packages/pwa/scripts/bundleBudget.mjs": {
+    "skysa/no-comments": {
+      "count": 14
+    }
+  },
+  "packages/pwa/src/brand.ts": {
+    "skysa/no-comments": {
+      "count": 27
+    }
+  },
+  "packages/pwa/src/index.ts": {
+    "skysa/no-comments": {
+      "count": 3
+    }
+  },
+  "packages/pwa/src/pwa.ts": {
+    "skysa/no-comments": {
+      "count": 57
+    }
+  },
+  "packages/pwa/tests/brand.test.ts": {
+    "skysa/no-comments": {
+      "count": 18
+    }
+  },
+  "packages/pwa/tests/pwa.test.ts": {
+    "skysa/no-comments": {
+      "count": 27
+    }
+  },
+  "packages/pwa/tests/support/serviceWorker.ts": {
+    "skysa/no-comments": {
+      "count": 10
+    }
+  },
+  "packages/pwa/tests/testing.ts": {
+    "skysa/no-comments": {
+      "count": 3
+    }
+  },
+  "packages/server/drizzle.config.ts": {
+    "skysa/no-comments": {
+      "count": 2
+    }
+  },
+  "packages/server/src/app.ts": {
+    "skysa/no-comments": {
+      "count": 76
+    }
+  },
+  "packages/server/src/credentials.ts": {
+    "skysa/no-comments": {
+      "count": 45
+    }
+  },
+  "packages/server/src/crypto.ts": {
+    "skysa/no-comments": {
+      "count": 40
+    }
+  },
+  "packages/server/src/db/connections.ts": {
+    "skysa/no-comments": {
+      "count": 56
+    }
+  },
+  "packages/server/src/db/schema.ts": {
+    "skysa/no-comments": {
+      "count": 55
+    }
+  },
+  "packages/server/src/device.ts": {
+    "skysa/no-comments": {
+      "count": 21
+    }
+  },
+  "packages/server/src/env.ts": {
+    "skysa/no-comments": {
+      "count": 57
+    }
+  },
+  "packages/server/src/flowCookies.ts": {
+    "skysa/no-comments": {
+      "count": 29
+    }
+  },
+  "packages/server/src/gate.ts": {
+    "skysa/no-comments": {
+      "count": 38
+    }
+  },
+  "packages/server/src/http.ts": {
+    "skysa/no-comments": {
+      "count": 15
+    }
+  },
+  "packages/server/src/index.ts": {
+    "skysa/no-comments": {
+      "count": 4
+    }
+  },
+  "packages/server/src/oauth/common.ts": {
+    "skysa/no-comments": {
+      "count": 18
+    }
+  },
+  "packages/server/src/oauth/dropbox.ts": {
+    "skysa/no-comments": {
+      "count": 33
+    }
+  },
+  "packages/server/src/oauth/gdrive.ts": {
+    "skysa/no-comments": {
+      "count": 47
+    }
+  },
+  "packages/server/src/oauth/onedrive.ts": {
+    "skysa/no-comments": {
+      "count": 40
+    }
+  },
+  "packages/server/src/oauth/pkce.ts": {
+    "skysa/no-comments": {
+      "count": 7
+    }
+  },
+  "packages/server/src/oauth/providers.ts": {
+    "skysa/no-comments": {
+      "count": 4
+    }
+  },
+  "packages/server/src/oauth/types.ts": {
+    "skysa/no-comments": {
+      "count": 5
+    }
+  },
+  "packages/server/src/relay/durableObject.ts": {
+    "skysa/no-comments": {
+      "count": 30
+    }
+  },
+  "packages/server/src/relay/hub.ts": {
+    "skysa/no-comments": {
+      "count": 12
+    }
+  },
+  "packages/server/src/relay/room.ts": {
+    "skysa/no-comments": {
+      "count": 12
+    }
+  },
+  "packages/server/src/relay/ticket.ts": {
+    "skysa/no-comments": {
+      "count": 15
+    }
+  },
+  "packages/server/src/routes/connect.ts": {
+    "skysa/no-comments": {
+      "count": 122
+    }
+  },
+  "packages/server/src/routes/connections.ts": {
+    "skysa/no-comments": {
+      "count": 77
+    }
+  },
+  "packages/server/src/routes/relay.ts": {
+    "skysa/no-comments": {
+      "count": 8
+    }
+  },
+  "packages/server/src/routes/token.ts": {
+    "skysa/no-comments": {
+      "count": 30
+    }
+  },
+  "packages/server/tests/caching.test.ts": {
+    "skysa/no-comments": {
+      "count": 27
+    }
+  },
+  "packages/server/tests/codeCheck.test.ts": {
+    "skysa/no-comments": {
+      "count": 4
+    }
+  },
+  "packages/server/tests/connect.test.ts": {
+    "skysa/no-comments": {
+      "count": 218
+    }
+  },
+  "packages/server/tests/connections.test.ts": {
+    "skysa/no-comments": {
+      "count": 95
+    }
+  },
+  "packages/server/tests/credentials.test.ts": {
+    "skysa/no-comments": {
+      "count": 13
+    }
+  },
+  "packages/server/tests/crypto.test.ts": {
+    "skysa/no-comments": {
+      "count": 10
+    }
+  },
+  "packages/server/tests/d1.test.ts": {
+    "skysa/no-comments": {
+      "count": 23
+    }
+  },
+  "packages/server/tests/d1.ts": {
+    "skysa/no-comments": {
+      "count": 56
+    }
+  },
+  "packages/server/tests/dbConnections.test.ts": {
+    "skysa/no-comments": {
+      "count": 9
+    }
+  },
+  "packages/server/tests/device.test.ts": {
+    "skysa/no-comments": {
+      "count": 5
+    }
+  },
+  "packages/server/tests/dropbox.test.ts": {
+    "skysa/no-comments": {
+      "count": 1
+    }
+  },
+  "packages/server/tests/durableObject.test.ts": {
+    "skysa/no-comments": {
+      "count": 12
+    }
+  },
+  "packages/server/tests/env.test.ts": {
+    "skysa/no-comments": {
+      "count": 28
+    }
+  },
+  "packages/server/tests/errorCodes.test.ts": {
+    "skysa/no-comments": {
+      "count": 7
+    }
+  },
+  "packages/server/tests/exports.test.ts": {
+    "skysa/no-comments": {
+      "count": 6
+    }
+  },
+  "packages/server/tests/flowCookies.test.ts": {
+    "skysa/no-comments": {
+      "count": 3
+    }
+  },
+  "packages/server/tests/gate.test.ts": {
+    "skysa/no-comments": {
+      "count": 10
+    }
+  },
+  "packages/server/tests/gdrive.test.ts": {
+    "skysa/no-comments": {
+      "count": 9
+    }
+  },
+  "packages/server/tests/harness.ts": {
+    "skysa/no-comments": {
+      "count": 37
+    }
+  },
+  "packages/server/tests/logging.test.ts": {
+    "skysa/no-comments": {
+      "count": 14
+    }
+  },
+  "packages/server/tests/migrations.test.ts": {
+    "skysa/no-comments": {
+      "count": 43
+    }
+  },
+  "packages/server/tests/misconfigured.test.ts": {
+    "skysa/no-comments": {
+      "count": 5
+    }
+  },
+  "packages/server/tests/oauthCommon.test.ts": {
+    "skysa/no-comments": {
+      "count": 1
+    }
+  },
+  "packages/server/tests/oauthContract.test.ts": {
+    "skysa/no-comments": {
+      "count": 12
+    }
+  },
+  "packages/server/tests/onedrive.test.ts": {
+    "skysa/no-comments": {
+      "count": 20
+    }
+  },
+  "packages/server/tests/pkce.test.ts": {
+    "skysa/no-comments": {
+      "count": 1
+    }
+  },
+  "packages/server/tests/relay.test.ts": {
+    "skysa/no-comments": {
+      "count": 21
+    }
+  },
+  "packages/server/tests/room.test.ts": {
+    "skysa/no-comments": {
+      "count": 5
+    }
+  },
+  "packages/server/tests/token.test.ts": {
+    "skysa/no-comments": {
+      "count": 36
+    }
+  },
+  "packages/server/vitest.config.ts": {
+    "skysa/no-comments": {
+      "count": 3
+    }
+  },
+  "packages/storage/src/cell.ts": {
+    "skysa/no-comments": {
+      "count": 1
+    }
+  },
+  "packages/storage/src/files/mediaTypes.ts": {
+    "skysa/no-comments": {
+      "count": 21
+    }
+  },
+  "packages/storage/src/hash.ts": {
+    "skysa/no-comments": {
+      "count": 5
+    }
+  },
+  "packages/storage/src/index.ts": {
+    "skysa/no-comments": {
+      "count": 4
+    }
+  },
+  "packages/storage/src/json.ts": {
+    "skysa/no-comments": {
+      "count": 5
+    }
+  },
+  "packages/storage/src/marker.ts": {
+    "skysa/no-comments": {
+      "count": 11
+    }
+  },
+  "packages/storage/src/names/bytes.ts": {
+    "skysa/no-comments": {
+      "count": 16
+    }
+  },
+  "packages/storage/src/names/conflicts.ts": {
+    "skysa/no-comments": {
+      "count": 34
+    }
+  },
+  "packages/storage/src/paths.ts": {
+    "skysa/no-comments": {
+      "count": 12
+    }
+  },
+  "packages/storage/src/providers/adapter.ts": {
+    "skysa/no-comments": {
+      "count": 5
+    }
+  },
+  "packages/storage/src/providers/dropbox.ts": {
+    "skysa/no-comments": {
+      "count": 182
+    }
+  },
+  "packages/storage/src/providers/fake.ts": {
+    "skysa/no-comments": {
+      "count": 72
+    }
+  },
+  "packages/storage/src/providers/gdrive/cursor.ts": {
+    "skysa/no-comments": {
+      "count": 88
+    }
+  },
+  "packages/storage/src/providers/gdrive/duplicates.ts": {
+    "skysa/no-comments": {
+      "count": 47
+    }
+  },
+  "packages/storage/src/providers/gdrive/index.ts": {
+    "skysa/no-comments": {
+      "count": 73
+    }
+  },
+  "packages/storage/src/providers/gdrive/root.ts": {
+    "skysa/no-comments": {
+      "count": 61
+    }
+  },
+  "packages/storage/src/providers/gdrive/upload.ts": {
+    "skysa/no-comments": {
+      "count": 46
+    }
+  },
+  "packages/storage/src/providers/gdrive/wire.ts": {
+    "skysa/no-comments": {
+      "count": 61
+    }
+  },
+  "packages/storage/src/providers/http.ts": {
+    "skysa/no-comments": {
+      "count": 29
+    }
+  },
+  "packages/storage/src/providers/idTree.ts": {
+    "skysa/no-comments": {
+      "count": 86
+    }
+  },
+  "packages/storage/src/providers/onedrive.ts": {
+    "skysa/no-comments": {
+      "count": 211
+    }
+  },
+  "packages/storage/src/providers/text.ts": {
+    "skysa/no-comments": {
+      "count": 1
+    }
+  },
+  "packages/storage/src/providers/types.ts": {
+    "skysa/no-comments": {
+      "count": 19
+    }
+  },
+  "packages/storage/tests/exports.test.ts": {
+    "skysa/no-comments": {
+      "count": 8
+    }
+  },
+  "packages/storage/tests/files/mediaTypes.test.ts": {
+    "skysa/no-comments": {
+      "count": 2
+    }
+  },
+  "packages/storage/tests/names/conflicts.test.ts": {
+    "skysa/no-comments": {
+      "count": 39
+    }
+  },
+  "packages/storage/tests/paths.test.ts": {
+    "skysa/no-comments": {
+      "count": 2
+    }
+  },
+  "packages/storage/tests/providers/adapter.test.ts": {
+    "skysa/no-comments": {
+      "count": 6
+    }
+  },
+  "packages/storage/tests/providers/contract.test.ts": {
+    "skysa/no-comments": {
+      "count": 55
+    }
+  },
+  "packages/storage/tests/providers/contract.ts": {
+    "skysa/no-comments": {
+      "count": 123
+    }
+  },
+  "packages/storage/tests/providers/driveWorld.ts": {
+    "skysa/no-comments": {
+      "count": 9
+    }
+  },
+  "packages/storage/tests/providers/dropbox.test.ts": {
+    "skysa/no-comments": {
+      "count": 118
+    }
+  },
+  "packages/storage/tests/providers/dropboxStub.ts": {
+    "skysa/no-comments": {
+      "count": 64
+    }
+  },
+  "packages/storage/tests/providers/fake.test.ts": {
+    "skysa/no-comments": {
+      "count": 32
+    }
+  },
+  "packages/storage/tests/providers/gdrive.test.ts": {
+    "skysa/no-comments": {
+      "count": 88
+    }
+  },
+  "packages/storage/tests/providers/gdriveStub.ts": {
+    "skysa/no-comments": {
+      "count": 67
+    }
+  },
+  "packages/storage/tests/providers/harness.ts": {
+    "skysa/no-comments": {
+      "count": 4
+    }
+  },
+  "packages/storage/tests/providers/http.test.ts": {
+    "skysa/no-comments": {
+      "count": 5
+    }
+  },
+  "packages/storage/tests/providers/idTree.test.ts": {
+    "skysa/no-comments": {
+      "count": 41
+    }
+  },
+  "packages/storage/tests/providers/onedrive.test.ts": {
+    "skysa/no-comments": {
+      "count": 57
+    }
+  },
+  "packages/storage/tests/providers/onedriveStub.ts": {
+    "skysa/no-comments": {
+      "count": 50
+    }
+  },
+  "packages/storage/tests/providers/retryAfter.test.ts": {
+    "skysa/no-comments": {
+      "count": 20
+    }
+  },
+  "packages/storage/tests/providers/text.test.ts": {
+    "skysa/no-comments": {
+      "count": 18
+    }
+  },
+  "packages/storage/tests/support/testFormat.ts": {
+    "skysa/no-comments": {
+      "count": 1
+    }
+  },
+  "packages/storage/tests/testing.ts": {
+    "skysa/no-comments": {
+      "count": 5
+    }
+  },
+  "packages/sync/src/engine.ts": {
+    "skysa/no-comments": {
+      "count": 65
+    }
+  },
+  "packages/sync/src/index.ts": {
+    "skysa/no-comments": {
+      "count": 3
+    }
+  },
+  "packages/sync/src/names.ts": {
+    "skysa/no-comments": {
+      "count": 5
+    }
+  },
+  "packages/sync/src/outcome.ts": {
+    "skysa/no-comments": {
+      "count": 12
+    }
+  },
+  "packages/sync/src/progress.ts": {
+    "skysa/no-comments": {
+      "count": 39
+    }
+  },
+  "packages/sync/src/providerOps.ts": {
+    "skysa/no-comments": {
+      "count": 4
+    }
+  },
+  "packages/sync/src/pull/attachments.ts": {
+    "skysa/no-comments": {
+      "count": 73
+    }
+  },
+  "packages/sync/src/pull/batch.ts": {
+    "skysa/no-comments": {
+      "count": 12
+    }
+  },
+  "packages/sync/src/pull/cascade.ts": {
+    "skysa/no-comments": {
+      "count": 56
+    }
+  },
+  "packages/sync/src/pull/decide.ts": {
+    "skysa/no-comments": {
+      "count": 60
+    }
+  },
+  "packages/sync/src/pull/decided.ts": {
+    "skysa/no-comments": {
+      "count": 11
+    }
+  },
+  "packages/sync/src/pull/deletions.ts": {
+    "skysa/no-comments": {
+      "count": 176
+    }
+  },
+  "packages/sync/src/pull/files.ts": {
+    "skysa/no-comments": {
+      "count": 16
+    }
+  },
+  "packages/sync/src/pull/folders.ts": {
+    "skysa/no-comments": {
+      "count": 256
+    }
+  },
+  "packages/sync/src/pull/notes.ts": {
+    "skysa/no-comments": {
+      "count": 312
+    }
+  },
+  "packages/sync/src/pull/occupancy.ts": {
+    "skysa/no-comments": {
+      "count": 73
+    }
+  },
+  "packages/sync/src/pull/reconcile.ts": {
+    "skysa/no-comments": {
+      "count": 93
+    }
+  },
+  "packages/sync/src/pull/replay.ts": {
+    "skysa/no-comments": {
+      "count": 37
+    }
+  },
+  "packages/sync/src/pull/run.ts": {
+    "skysa/no-comments": {
+      "count": 74
+    }
+  },
+  "packages/sync/src/push/conflicts.ts": {
+    "skysa/no-comments": {
+      "count": 210
+    }
+  },
+  "packages/sync/src/push/drain.ts": {
+    "skysa/no-comments": {
+      "count": 154
+    }
+  },
+  "packages/sync/src/push/files.ts": {
+    "skysa/no-comments": {
+      "count": 95
+    }
+  },
+  "packages/sync/src/push/folders.ts": {
+    "skysa/no-comments": {
+      "count": 79
+    }
+  },
+  "packages/sync/src/push/notes.ts": {
+    "skysa/no-comments": {
+      "count": 157
+    }
+  },
+  "packages/sync/src/store.ts": {
+    "skysa/no-comments": {
+      "count": 48
+    }
+  },
+  "packages/sync/tests/changeKinds.test.ts": {
+    "skysa/no-comments": {
+      "count": 1
+    }
+  },
+  "packages/sync/tests/engine/authorization.test.ts": {
+    "skysa/no-comments": {
+      "count": 21
+    }
+  },
+  "packages/sync/tests/engine/conflicts.test.ts": {
+    "skysa/no-comments": {
+      "count": 178
+    }
+  },
+  "packages/sync/tests/engine/deletions.test.ts": {
+    "skysa/no-comments": {
+      "count": 112
+    }
+  },
+  "packages/sync/tests/engine/document.test.ts": {
+    "skysa/no-comments": {
+      "count": 20
+    }
+  },
+  "packages/sync/tests/engine/files.test.ts": {
+    "skysa/no-comments": {
+      "count": 250
+    }
+  },
+  "packages/sync/tests/engine/folders.test.ts": {
+    "skysa/no-comments": {
+      "count": 321
+    }
+  },
+  "packages/sync/tests/engine/hiddenFolders.test.ts": {
+    "skysa/no-comments": {
+      "count": 14
+    }
+  },
+  "packages/sync/tests/engine/merge.test.ts": {
+    "skysa/no-comments": {
+      "count": 18
+    }
+  },
+  "packages/sync/tests/engine/paths.test.ts": {
+    "skysa/no-comments": {
+      "count": 94
+    }
+  },
+  "packages/sync/tests/engine/progress.test.ts": {
+    "skysa/no-comments": {
+      "count": 19
+    }
+  },
+  "packages/sync/tests/engine/pull.test.ts": {
+    "skysa/no-comments": {
+      "count": 222
+    }
+  },
+  "packages/sync/tests/engine/push.test.ts": {
+    "skysa/no-comments": {
+      "count": 214
+    }
+  },
+  "packages/sync/tests/engine/twoDevices.test.ts": {
+    "skysa/no-comments": {
+      "count": 41
+    }
+  },
+  "packages/sync/tests/kit/engine.ts": {
+    "skysa/no-comments": {
+      "count": 17
+    }
+  },
+  "packages/sync/tests/kit/userActions.ts": {
+    "skysa/no-comments": {
+      "count": 6
+    }
+  },
+  "packages/sync/tests/kit/world.ts": {
+    "skysa/no-comments": {
+      "count": 19
+    }
+  },
+  "packages/sync/tests/memoryStore.ts": {
+    "skysa/no-comments": {
+      "count": 168
+    }
+  },
+  "packages/sync/tests/names.test.ts": {
+    "skysa/no-comments": {
+      "count": 4
+    }
+  },
+  "packages/sync/tests/outcome.test.ts": {
+    "skysa/no-comments": {
+      "count": 5
+    }
+  },
+  "packages/sync/tests/overDrive.test.ts": {
+    "skysa/no-comments": {
+      "count": 17
+    }
+  },
+  "packages/sync/tests/overProviders.test.ts": {
+    "skysa/no-comments": {
+      "count": 232
+    }
+  },
+  "packages/sync/tests/pull/batch.test.ts": {
+    "skysa/no-comments": {
+      "count": 7
+    }
+  },
+  "packages/sync/tests/pull/decided.test.ts": {
+    "skysa/no-comments": {
+      "count": 24
+    }
+  },
+  "packages/sync/tests/pull/files.test.ts": {
+    "skysa/no-comments": {
+      "count": 4
+    }
+  },
+  "packages/sync/tests/pull/replay.test.ts": {
+    "skysa/no-comments": {
+      "count": 25
+    }
+  },
+  "packages/sync/tests/randomRemote.test.ts": {
+    "skysa/no-comments": {
+      "count": 53
+    }
+  },
+  "packages/sync/tests/store.test.ts": {
+    "skysa/no-comments": {
+      "count": 11
+    }
+  },
+  "packages/sync/tests/storeContract.ts": {
+    "skysa/no-comments": {
+      "count": 265
+    }
+  },
+  "packages/sync/tests/testing.ts": {
+    "skysa/no-comments": {
+      "count": 4
+    }
+  },
+  "scripts/changesetExempt.mjs": {
+    "skysa/no-comments": {
+      "count": 23
+    }
+  },
+  "scripts/packCheck.mjs": {
+    "skysa/no-comments": {
+      "count": 45
+    }
+  },
+  "scripts/publish.mjs": {
+    "skysa/no-comments": {
+      "count": 19
+    }
+  },
+  "scripts/releaseNotes.mjs": {
+    "skysa/no-comments": {
+      "count": 22
+    }
+  },
+  "scripts/version.mjs": {
+    "skysa/no-comments": {
+      "count": 11
+    }
+  },
+  "tests/appNames.test.ts": {
+    "skysa/no-comments": {
+      "count": 45
+    }
+  },
+  "tests/docs.test.ts": {
+    "skysa/no-comments": {
+      "count": 35
+    }
+  },
+  "tests/packCheck.test.ts": {
+    "skysa/no-comments": {
+      "count": 2
+    }
+  },
+  "tests/publish.test.ts": {
+    "skysa/no-comments": {
+      "count": 3
+    }
+  },
+  "tests/releaseNotes.test.ts": {
+    "skysa/no-comments": {
+      "count": 2
+    }
+  }
+}

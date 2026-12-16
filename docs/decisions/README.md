@@ -13,3 +13,4 @@ Where a number could be either repository's, a citation names it (`skysa-notes' 
 | Record | Decision | Date |
 |---|---|---|
 | [0003](0003-change-relay.md) | Change relay | 2026-10-05 |
+| [0004](0004-lint-hardening.md) | Lint hardening | 2026-12-16 |

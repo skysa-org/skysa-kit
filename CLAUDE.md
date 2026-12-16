@@ -54,6 +54,12 @@ If a task requires deviating from it, say so and propose the edit to it, or to t
   The marker's shape, conflict and file names, and the D1 schema are user data: a change to one comes with the way old data keeps working, and a migration is never edited once released.
 - **Never commit secrets.**
 - **Every provider adapter must pass `packages/storage/tests/providers/contract.test.ts`.**
+- **Lint holds the architecture, and is not switched off to get past it** ([record 0004](docs/decisions/0004-lint-hardening.md)).
+  A React effect is called only in `packages/client/src/effects.ts`, and the platform's timers only in `packages/client/src/timers.ts`; anything else uses what they export, or the shape the rule's message names.
+  A comment is `/** JSDoc */` directly on an exported declaration or a member of an exported type, a directive to a tool with its reason, or nothing but a vendor documentation URL; anything else goes in a name, a type, a test, `docs/ARCHITECTURE.md` or a decision record.
+  The comment lines already here are counted per file in `eslint-suppressions.json`, which only goes down: a new comment line in any file fails lint; delete one, then run `pnpm lint:prune`.
+  Never run `eslint --suppress-all` or `--suppress-rule`, never disable a `skysa/` rule inline, and never write a blanket `eslint-disable`.
+  A file that moves loses its entry: rename its key in `eslint-suppressions.json` by hand.
 
 ## Working style
 - Work one issue at a time, and check the change against `docs/ARCHITECTURE.md` before starting.
@@ -69,6 +75,6 @@ If a task requires deviating from it, say so and propose the edit to it, or to t
 - Docs are one sentence per line.
 - Comments and docs are in American English (color, behavior, recognize, canceled), and the docs test holds them to it.
   Identifiers and strings are left as they are, and so are the CLA texts and `NOTICE`, which are legal text.
-- When unsure about a provider API detail (scopes, endpoints, conflict semantics), check the current vendor docs rather than assuming; note the URL in a code comment.
+- When unsure about a provider API detail (scopes, endpoints, conflict semantics), check the current vendor docs rather than assuming; note the URL in a comment that is nothing but the URL.
 - Do not add dependencies without stating why in the PR description.
   Check license: MIT, Apache-2.0 or ISC for anything that ships.
