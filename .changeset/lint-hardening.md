@@ -49,7 +49,7 @@ A comment that disables a rule silences the rule itself, so `switchedOff(code, f
 An app with comments already in place can count them rather than rewrite them: `eslint . --suppress-rule skysa/no-comments` writes `eslint-suppressions.json`, which `eslint .` reads, and `eslint . --prune-suppressions` lowers it as they are deleted.
 Add `eslint-suppressions.json` to `.prettierignore`, since ESLint writes it in its own format.
 
-`@skysa/client` calls no effect or timer of its own outside two modules, and exports what they export: `setTimer(callback, ms)`, which returns its cancel, `sleep(ms)` and `afterThis(callback)`, and `useLatest(value)`, a getter for the value its component was last committed with.
+`@skysa/client` calls no effect or timer of its own outside two modules, and exports what they export: `setTimer(callback, ms)`, which returns its cancel, `sleep(ms)` and `afterThis(callback)`, and `useLatest(value)`, a getter for the value its component was last committed with, which every layout and passive effect of that commit already reads, a child's included.
 An app can import these from `@skysa/client` rather than keep copies of its own; they need no entry in `hardening.timers.allow` or `hardening.effects.allow`, which name the app's own files, since its lint never reaches into `node_modules`.
 `useConnectCodeHeldUntil` now calls `onLapse` as the store reports the lapse, just before the render that shows it, rather than in the commit after, so a code let go of after its end is told as a lapse even where another is held straight after it in the same task.
 `useInstanceConfig` renders `{ kind: 'asking' }` on a server, as it did before.
