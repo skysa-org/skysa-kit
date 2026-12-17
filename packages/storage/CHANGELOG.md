@@ -1,5 +1,32 @@
 # @skysa/storage
 
+## 1.2.1
+
+### Patch Changes
+
+- 4b0c85e: `skysa/no-effects` reports an effect imported or destructured by name at each place it is used, not once where it is bound, so an app's `eslint-suppressions.json`, which counts problems per rule per file, counts each call rather than each import.
+  Before, a file that already imported `useEffect` could call it again with no count rising.
+  A use is any read outside a type: a call, a bare read, a JSX tag, an object shorthand or an `export { … }`; `typeof useEffect` in a type is not one.
+  A binding or a member read such as `React.useEffect` handed straight to another name (`const go = useEffect`, `go = React.useEffect`, `go ??= useEffect`, a default value) is followed, and each use of that name is counted in its place, also through a type assertion, `!`, a type argument, a comma, `||`, `&&`, `??`, `?:` or `.bind(…)`.
+  A binding or member read with no such use is still one problem where it is written, and a re-export from `react` is unchanged.
+  The same holds in files that the TypeScript parser does not read, such as `.js` files an app adds to `hardening.effects.files`.
+  What is counted is the places that name an effect: one named inside a wrapper function, an object, an array, a class field or a call's argument is one problem however often it is reached, so the counting narrows the way around a baseline and does not close it.
+  Messages and options are unchanged.
+  
+  What an app with `hardening.effects` on must do once on upgrading: a file that uses an imported or destructured effect more than once now reports more problems than its count, so lint fails there.
+  Raise those counts with ESLint's own step, `eslint . --suppress-rule skysa/no-effects` (or its `--prune-suppressions` afterwards), and raise the app's ceiling on its baseline, if it keeps one, once to the new total.
+  The counts only go down again from there.
+  
+  An app that switches hardening on needs a test that runs `switchedOff(code, filename)` from `@skysa/eslint-config` over its files and fails on what it returns.
+  Lint alone does not hold the baseline: a baselined file can drop one of its comments and add a new effect under `// eslint-disable-next-line skysa/no-effects -- why`, which `skysa/no-comments` reports in place of the comment it replaced, so no count moves, the new effect is never reported, and lint passes.
+  `docs/decisions/0004-lint-hardening.md` and the JSDoc of `skysa()` and `switchedOff` now say so.
+  
+  `useInstanceConfig(client)` no longer renders in a loop when its caller makes the client during render.
+  Each render had a new client, so it asked again and set a new answer object, which rendered again; an answer equal to the one it holds no longer renders.
+  Its JSDoc now says the client must be stable, made once outside render: a client made during render still sends one `/api/config` request per render and shares nothing between components.
+- Updated dependencies [4b0c85e]
+  - @skysa/protocol@1.2.1
+
 ## 1.2.0
 
 ### Patch Changes
