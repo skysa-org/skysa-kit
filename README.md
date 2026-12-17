@@ -19,7 +19,7 @@ They were written for [skysa-notes](https://github.com/skysa-org/skysa-notes) an
 | `@skysa/eslint-config` | The lint rules the Skysa apps share, their base tsconfig, and Prettier's settings. |
 
 They share one version and are released together.
-None is on npm yet; [`.changeset/README.md`](.changeset/README.md) says how a release is cut, and what switches publishing on.
+They are on npm, published only by the release workflow with provenance; [`.changeset/README.md`](.changeset/README.md) says how a release is cut.
 
 ## What an app hands in
 
@@ -28,6 +28,22 @@ An app hands the kit what is its own: its folder and the marker in it (`AppFolde
 Its own Worker entry reads the deployment's configuration and hands it to `createApp`.
 
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) is the design, and the decisions behind it are in [`docs/decisions/`](docs/decisions/README.md).
+
+## Lint for an app
+
+`@skysa/eslint-config`'s `skysa({ hardening })` turns on the rules that keep effects, timers and comments in their place ([record 0004](docs/decisions/0004-lint-hardening.md)).
+An app that turns them on needs a test that runs `switchedOff(code, filename)` over its files and fails on what it returns.
+Lint alone cannot see a rule switched off from inside a file: a file-wide `/* eslint skysa/no-comments: off */`, or a new problem under `// eslint-disable-next-line skysa/no-effects -- why` in a file the baseline already counts, passes lint with no count moving.
+
+`eslint-plugin-react` and `eslint-plugin-jsx-a11y`, which the config uses, do not yet list ESLint 10 in their peer ranges, so pnpm warns on every install.
+The rules run under ESLint 10; an app that wants the warning gone allows it in its `pnpm-workspace.yaml`:
+
+```yaml
+peerDependencyRules:
+    allowedVersions:
+        eslint-plugin-jsx-a11y>eslint: '10'
+        eslint-plugin-react>eslint: '10'
+```
 
 ## License
 
