@@ -57,7 +57,7 @@ If a task requires deviating from it, say so and propose the edit to it, or to t
 - **Lint holds the architecture, and is not switched off to get past it** ([record 0004](docs/decisions/0004-lint-hardening.md)).
   A React effect is called only in `packages/client/src/effects.ts`, and the platform's timers only in `packages/client/src/timers.ts`; anything else uses what they export, or the shape the rule's message names.
   A comment is `/** JSDoc */` directly on an exported declaration or a member of an exported type, a directive to a tool with its reason, or nothing but a vendor documentation URL; anything else goes in a name, a type, a test, `docs/ARCHITECTURE.md` or a decision record.
-  The comment lines already here are counted per file in `eslint-suppressions.json`, which only goes down: a new comment line in any file fails lint; delete one, then run `pnpm lint:prune`.
+  The comment lines already here are counted per file in `eslint-suppressions.json`, which only goes down: a new comment line in any file fails lint; delete one, then run `pnpm lint:prune` and lower `CEILING` in `tests/hardening.test.ts` to the new total.
   Never run `eslint --suppress-all` or `--suppress-rule`, never disable a `skysa/` rule inline, and never write a blanket `eslint-disable`.
   A file that moves loses its entry: rename its key in `eslint-suppressions.json` by hand.
 

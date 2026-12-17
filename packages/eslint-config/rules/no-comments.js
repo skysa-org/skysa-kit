@@ -1,6 +1,6 @@
 const RULE = String.raw`["']?[\w@/-]+["']?`;
 const RULES = String.raw`(?:\s+${RULE}(?:\s*,\s*${RULE})*)?`;
-const REASON = String.raw`(?:\s+--\s[\s\S]*)?`;
+const REASON = String.raw`(?:\s+-{2,}(?:\s[\s\S]*)?)?`;
 const NAME = String.raw`[A-Za-z_$][\w$]*`;
 const GLOBAL = String.raw`${NAME}(?:\s*:\s*(?:readonly|writable|writeable|readable|off|true|false))?`;
 const BLOCK_DIRECTIVES = [
@@ -85,12 +85,31 @@ const declaredBy = (statement) =>
 const switchesOff = (text) => {
 	const kind = SWITCHES.exec(text)?.[1];
 	if (kind === undefined) return undefined;
-	const said = text.replace(/\s+/gu, ' ').split(' -- ')[0].trim();
+	const said = text
+		.replace(/\s+/gu, ' ')
+		.split(/ -{2,}(?: |$)/u)[0]
+		.trim();
 	const ours = OWN.exec(said);
 	if (ours !== null) return { messageId: 'disable', data: { rule: ours[0] } };
-	return kind.startsWith('eslint-disable') && said === kind
+	return kind.startsWith('eslint-disable') &&
+		said
+			.slice(kind.length)
+			.split(',')
+			.every((name) => name.trim().replace(/^(["']?)(.*)\1$/su, '$2') === '')
 		? { messageId: 'blanket' }
 		: undefined;
+};
+
+const TS_SWITCH = /^@ts-(?:expect-error|ignore)(?=\W|$)/u;
+
+const unreasoned = (text) => {
+	const kind = SWITCHES.exec(text)?.[1];
+	if (kind?.startsWith('eslint-disable') === true) {
+		const [said, ...why] = text.replace(/\s+/gu, ' ').split(/ -{2,}(?: |$)/u);
+		return said.trim() !== kind && why.join(' ').trim() === '';
+	}
+	const ts = TS_SWITCH.exec(text);
+	return ts !== null && text.slice(ts[0].length).replace(/^[\s:-]*/u, '') === '';
 };
 
 export const noComments = {
@@ -114,6 +133,10 @@ export const noComments = {
 			].join(' '),
 			blanket:
 				'An eslint-disable names the rule it switches off and gives its reason after ` -- `: one that names no rule switches off every rule, the architecture among them.{{hint}}',
+			reason: [
+				'A directive that switches a check off says why: an eslint-disable gives its reason after ` -- `, and @ts-expect-error or @ts-ignore after the directive.',
+				'If the reason is a workaround, fix what the workaround is for instead.{{hint}}',
+			].join(' '),
 		},
 		schema: [
 			{
@@ -171,11 +194,21 @@ export const noComments = {
 			return up(deepest);
 		};
 
+		const decoratedBy = (token) =>
+			sourceCode.ast.body.filter((statement) =>
+				[statement, statement.declaration].some((node) =>
+					node?.decorators?.some(({ range }) => range[0] === token.range[0])
+				)
+			);
+
 		const onExport = (comment) => {
 			const next = sourceCode.getTokenAfter(comment, { includeComments: true });
 			if (next === null || next.type === 'Block' || next.type === 'Line') return false;
 			if (next.loc.start.line - comment.loc.end.line > 1) return false;
-			return startingAt(next).some(documents);
+			return (
+				startingAt(next).some(documents) ||
+				(next.value === '@' && decoratedBy(next).some(documents))
+			);
 		};
 
 		const isDirective = (comment, text) =>
@@ -230,6 +263,18 @@ export const noComments = {
 							messageId: problem.messageId,
 							data: { ...problem.data, hint },
 						});
+					});
+				comments
+					.filter((comment) => {
+						const text = textOf(comment);
+						return (
+							switchesOff(text) === undefined &&
+							isDirective(comment, text) &&
+							unreasoned(text)
+						);
+					})
+					.forEach((comment) => {
+						context.report({ loc: comment.loc, messageId: 'reason', data: { hint } });
 					});
 				comments
 					.filter((comment) => !allowed(comment))

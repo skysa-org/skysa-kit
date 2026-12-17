@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { plugin } from '../plugin.js';
-import { bad, tester, ts } from './tester.js';
+import { bad, blind, tester, ts } from './tester.js';
 
 const root = join(import.meta.dirname, '..');
 const at = (path) => join(root, path);
@@ -72,6 +72,18 @@ tester.run('no-comments', plugin.rules['no-comments'], {
 		ts("const a = import(/* webpackChunkName: 'a' */ './a.js');"),
 		ts('/* v8 ignore next -- @preserve */\nconst a = 1;'),
 		ts('// keep-me: yes', { options: [{ directives: ['^keep-me:'] }] }),
+		ts('/** Doc. */\n@dec export class A {}'),
+		ts('// @ts-ignore the type is wrong upstream\nconst a: number = "1";'),
+		ts('// @ts-expect-error: the type is wrong upstream\nconst a: number = "1";'),
+		ts('/* eslint-enable no-console */'),
+		ts(
+			'// eslint-disable-next-line no-console --- the only sink a Worker has\nconsole.log(1);'
+		),
+		ts('/** Doc. */\n@dec export default class A {}'),
+		ts('/** Doc. */\n@a()\n@b\nexport class A {}'),
+		ts('/** Doc. */\nexport @dec class A {}'),
+		ts('/** Doc. */\n@dec\nclass A {}\nexport { A };'),
+		ts('export class B {\n\t/** M. */\n\t@d m() {}\n}'),
 	],
 	invalid: [
 		comment('// A comment.\nconst a = 1;'),
@@ -86,6 +98,21 @@ tester.run('no-comments', plugin.rules['no-comments'], {
 		comment('export const f = () =>\n\tclass {\n\t\t/** In a function. */\n\t\ta = 1;\n\t};'),
 		comment('export type A =\n\t/** A constituent. */\n\t| { a: 1 }\n\t| { b: 2 };'),
 		comment('interface A {\n\t/** Of an internal. */\n\ta: 1;\n}'),
+		comment('/** On an internal. */\n@dec class A {}'),
+		comment('// eslint-disable-next-line no-console\nconsole.log(1);', 1, 'reason'),
+		comment('console.log(1); // eslint-disable-line no-console', 1, 'reason'),
+		comment('/* eslint-disable no-console, no-alert */', 1, 'reason'),
+		comment('// eslint-disable-next-line no-console --   \nconsole.log(1);', 1, 'reason'),
+		comment('// @ts-expect-error\nconst a: number = "1";', 1, 'reason'),
+		comment('// @ts-ignore\nconst a: number = "1";', 1, 'reason'),
+		comment('/* @ts-expect-error: */\nconst a: number = "1";', 1, 'reason'),
+		comment('// @ts-expect-error --\nconst a: number = "1";', 1, 'reason'),
+		ending(
+			'// @ts-expect-error\nconst a: number = "1";',
+			/after the directive\. If the reason is a workaround, fix what the workaround is for instead\. Record why in docs\/decisions\/\.$/u,
+			[{ hint: HINT }]
+		),
+		comment('class B {\n\t/** M. */\n\t@d m() {}\n}'),
 		comment('export const a = <b>{/* In JSX. */}</b>;'),
 		comment('// Why this is here:\n// https://example.com/docs\nconst a = 1;'),
 		comment('// see https://example.com/docs for why'),
@@ -93,6 +120,11 @@ tester.run('no-comments', plugin.rules['no-comments'], {
 		comment('/** Says what. @param b it */\nconst f = (b: string) => b;'),
 		comment('// global state\n// exported from here\n// eslint is a tool', 3),
 		comment('/* eslint-disable-next-line */\nconsole.log(1);', 1, 'blanket'),
+		comment(
+			'// eslint-disable-next-line --- the clock is not ready\nsetTimeout(f, 1);',
+			1,
+			'blanket'
+		),
 		comment(
 			'// eslint-disable-next-line skysa/no-timers -- only for now\nsetTimeout(f, 1);',
 			1,
@@ -154,6 +186,32 @@ tester.run('no-comments', plugin.rules['no-comments'], {
 			'// eslint-disable-next-line\nconsole.log(1);',
 			/the architecture among them\. Record why in docs\/decisions\/\.$/u,
 			[{ hint: HINT }]
+		),
+	],
+});
+
+const IGNORED = { message: /has no effect because you have 'noInlineConfig'/u };
+const ignored = (code, ...messageIds) => ({
+	code,
+	filename: 'src/a.tsx',
+	errors: [IGNORED, ...messageIds.map((messageId) => ({ messageId }))],
+});
+
+blind.run('no-comments, with inline config ignored', plugin.rules['no-comments'], {
+	valid: [],
+	invalid: [
+		ignored(
+			'// eslint-disable-next-line --- the clock is not ready\nsetTimeout(f, 1);',
+			'blanket'
+		),
+		ignored('setTimeout(f, 1); // eslint-disable-line --- the clock is not ready', 'blanket'),
+		ignored('/* eslint-disable --- why */\nsetTimeout(f, 1);', 'blanket'),
+		ignored('/* eslint-disable -- */\nsetTimeout(f, 1);', 'blanket'),
+		ignored('/* eslint-disable , */\nsetTimeout(f, 1);', 'blanket', 'comment'),
+		ignored("/* eslint-disable '' */\nsetTimeout(f, 1);", 'blanket', 'comment'),
+		ignored(
+			'// eslint-disable-next-line skysa/no-timers --- why\nsetTimeout(f, 1);',
+			'disable'
 		),
 	],
 });

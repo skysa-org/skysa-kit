@@ -42,7 +42,8 @@ What is expected of a change:
 - **A comment is a doc comment on an export, a tool's directive, or a vendor URL, and nothing else** ([record 0004](docs/decisions/0004-lint-hardening.md)).
   A doc comment says what the code promises, in one to five lines, and sits directly on an exported declaration or a member of an exported type, where it ships as the API's documentation.
   Anything else goes where it is held to: what the code does in a name, what must not happen in a type, how it behaves in a test, and history and reasoning in `docs/ARCHITECTURE.md`, a record in `docs/decisions/` or the pull request.
-  Older comments are counted in `eslint-suppressions.json`; delete one when you are changing what it describes, then run `pnpm lint:prune`.
+  A directive that switches a check off says why: an `eslint-disable` names its rules and gives its reason after ` -- `, and `@ts-expect-error` or `@ts-ignore` gives it after the directive.
+  Older comments are counted in `eslint-suppressions.json`; delete one when you are changing what it describes, then run `pnpm lint:prune` and lower `CEILING` in `tests/hardening.test.ts` to the new total.
 - **Docs are one sentence per line**, so a diff shows the sentence that changed.
   Comments and docs are in American English; the docs test says where a British spelling has crept in.
 - **No `let`, no loops, no mutation** outside tests; the lint rules say so.

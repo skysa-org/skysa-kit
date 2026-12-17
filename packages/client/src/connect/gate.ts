@@ -15,7 +15,7 @@ import {
 	storedConnectCode,
 	watchConnectCode,
 } from '../store/connectCode.js';
-import { setTimer } from '../timers.js';
+import { afterThis, setTimer } from '../timers.js';
 
 /**
  * The rules of an operator's gate (docs/ARCHITECTURE.md §6, "The gate"),
@@ -304,25 +304,40 @@ const followingToItsEnd =
 			);
 			armed.current = { until, cancel };
 		};
-		const follow = (): void => {
+		const follow = (): string | undefined => {
 			const stored = storedConnectCode();
-			if (judged.current === stored) return;
+			if (judged.current === stored) return undefined;
 			judged.current = stored;
 			const before = showing.current;
 			const now = Date.now();
 			showing.current = stored?.shown === true && stored.until > now ? stored : undefined;
-			if (before !== undefined && stored === undefined && before.until <= now)
-				told()?.(before.code);
-			if (stored?.until === armed.current.until) return;
-			armed.current.cancel?.();
-			armed.current = { until: stored?.until };
-			if (stored !== undefined) wake(stored.until);
+			const lapsed =
+				before !== undefined && stored === undefined && before.until <= now
+					? before.code
+					: undefined;
+			if (stored?.until !== armed.current.until) {
+				armed.current.cancel?.();
+				armed.current = { until: stored?.until };
+				if (stored !== undefined) wake(stored.until);
+			}
+			return lapsed;
+		};
+		const tell = (lapsed: string | undefined): void => {
+			if (lapsed === undefined) return;
+			try {
+				told()?.(lapsed);
+			} catch (error) {
+				afterThis(() => {
+					throw error;
+				});
+			}
 		};
 		const stop = watchConnectCode(() => {
-			follow();
+			const lapsed = follow();
 			listener();
+			tell(lapsed);
 		});
-		follow();
+		tell(follow());
 		return () => {
 			stop();
 			armed.current.cancel?.();
@@ -343,8 +358,10 @@ const followingToItsEnd =
  *
  * `onLapse` is told which code it was, where a code the person typed, and
  * this hook showed while it was good, is let go of after its end, in this
- * tab or another, as the store tells of it and before the render that shows
- * it. It is not told where one is dropped before its end, or where anything
+ * tab or another: within the call that lets it go, once React has been told
+ * to render, and before that render. What it throws stops neither that render
+ * nor the other hooks the store tells; it is thrown again as a microtask, once
+ * that call has returned. It is not told where one is dropped before its end, or where anything
  * else is held in its place: the field holds that now. A code let go of after
  * its end is a lapse even where another is held straight after, in the same
  * task, since the store tells of each. A drop that a tab asleep meanwhile

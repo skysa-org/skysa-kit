@@ -72,12 +72,12 @@ export const noEffects = {
 				: 'No module of this repository may call an effect: if nothing here fits, use a hook it imports.';
 		const hinted = (text) => (hint === undefined ? text : `${text} ${hint}`);
 		const LATEST =
-			'A callback that must read the latest value without subscribing again is a useLatest-style hook that reads the function its component was last committed with';
+			'A callback that must read the latest value without subscribing again is a useLatest-style hook that reads the value its component was last committed with';
 		const endings = {
 			effect: hinted(fallback),
 			effectEvent: hinted(
 				owned
-					? `A callback that must read the latest value without subscribing again is what the controlled module exports for it, a useLatest-style hook that reads the function its component was last committed with. ${fallback}`
+					? `A callback that must read the latest value without subscribing again is what the controlled module exports for it, a useLatest-style hook that reads the value its component was last committed with. ${fallback}`
 					: hint === undefined
 						? `${LATEST}: use the one this repository already imports, and only if it has none, say so and propose a module that exports one, for hardening.effects.allow in eslint.config.js, rather than writing an effect event here.`
 						: `${LATEST}: use the one this repository imports.`

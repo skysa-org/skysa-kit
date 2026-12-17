@@ -38,7 +38,7 @@ Asked for: refuse all three in lint, with a message that says what to do instead
   Clearing a timer, and `AbortSignal.timeout`, are not refused.
   Known gaps, each a deliberate way around rather than one written by habit: a resolved promise held in a name before its `.then`, `import('react').then(...)`, a `let` alias, a value passed through a function, `Reflect` or its `get` held in a name, `Reflect.get.apply`, a property descriptor read with `Object.getOwnPropertyDescriptor` or `Reflect.getOwnPropertyDescriptor`, a rest element destructured from a global object (`const { ...g } = window`), a nested destructuring (`const { window: { setTimeout: later } } = globalThis`, with a literal or a computed key), a global object other than the four (`parent`, `top`, `frames`, `opener`, and `window.top` or `window.parent`), and a `window` declared rather than defined (`declare const window: Window`), which the lint takes for the code's own.
 - **The kit's controlled modules.**
-  `packages/client/src/effects.ts` is the only module of the kit that calls an effect, and exports only `useLatest`, which reads the function a component was last committed with.
+  `packages/client/src/effects.ts` is the only module of the kit that calls an effect, and exports only `useLatest`, which reads the value a component was last committed with.
   `packages/client/src/timers.ts` is the only one that calls the platform's timers, and exports `setTimer(callback, ms)`, which returns its cancel, `sleep(ms)` and `afterThis(callback)`.
   `@skysa/client` exports all four from its entry, so an app imports them rather than keeping copies of its own.
   An app's lint does not reach into `node_modules`, so importing them needs no entry in its allow-list; the app's own controlled modules, if it has any, are still the ones it names there.
@@ -50,16 +50,17 @@ Asked for: refuse all three in lint, with a message that says what to do instead
   So a code let go of after its end and another held straight after it, in one task, is told as a lapse, where the commit after saw only the second.
 - **What a comment may be.**
   `/** JSDoc */` directly on an exported declaration, or on a member of an exported type or class, which ships in the declarations as the API's documentation.
-  A directive to a tool, in the form that tool reads and no wider, so that prose cannot pass for one: `eslint-disable`, `eslint-enable` and their `-line` and `-next-line` forms with a comma-separated list of rules and a reason after ` -- `; `eslint` with a rule's setting; `global`, `globals` and `exported` with a comma-separated list of names; `@ts-expect-error` and `@ts-ignore` with their reason; and exactly `@ts-check`, `@ts-nocheck`, `prettier-ignore`, `@vite-ignore`, `@__PURE__`, a coverage tool's ignore, a triple-slash reference, `@jsx*`, `@vitest-environment` or `@jest-environment` with one value, and a `webpack*` magic comment with one literal.
+  A directive to a tool, in the form that tool reads and no wider, so that prose cannot pass for one: `eslint-disable` and its `-line` and `-next-line` forms with a comma-separated list of rules and a reason after ` -- `; `eslint-enable`, with or without a list of rules; `eslint` with a rule's setting; `global`, `globals` and `exported` with a comma-separated list of names; `@ts-expect-error` and `@ts-ignore` with their reason after them; and exactly `@ts-check`, `@ts-nocheck`, `prettier-ignore`, `@vite-ignore`, `@__PURE__`, a coverage tool's ignore, a triple-slash reference, `@jsx*`, `@vitest-environment` or `@jest-environment` with one value, and a `webpack*` magic comment with one literal.
   A comment that is nothing but a vendor documentation URL, which is where `CLAUDE.md` asks for the page a provider detail came from.
   In a `.js` file, a JSDoc block of nothing but type tags (`@type`, `@param`, `@returns`, `@typedef`, `@import` and the like), each with its type and name and no prose, which TypeScript reads as types.
   Everything else is refused, tests, scripts and configs included.
+  A directive that switches a check off and gives no reason, an `eslint-disable` that names its rules with nothing after ` -- ` or a bare `@ts-expect-error` or `@ts-ignore`, is refused with a message of its own.
 - **The comments already here are a baseline that only shrinks.**
   They were not rewritten: `eslint . --suppress-rule skysa/no-comments` wrote them to `eslint-suppressions.json` at the root, as a count per file, which `eslint .` reads.
   The rule reports each line of a refused comment, and a file that reports more lines than its count reports all of them, so a line added to a file, a new comment or one more line of an old one, fails lint.
   A line rewritten in place keeps the count, and is left to review: the count holds how much there is, not what it says.
   Deleting one makes lint fail until `pnpm lint:prune` lowers the count, which is how the baseline goes down.
-  `tests/hardening.test.ts` holds it to `skysa/no-comments` alone, to files that are there, and to a ceiling that only comes down.
+  `tests/hardening.test.ts` holds it to `skysa/no-comments` alone, to files that are there, and to a total equal to its `CEILING`, so the change that prunes the baseline lowers `CEILING` with it, and the ceiling only comes down.
   A file that moves loses its entry, and its key is renamed by hand.
   The file is left to ESLint's own format, so Prettier ignores it.
 - **An inline disable is the one way around.**

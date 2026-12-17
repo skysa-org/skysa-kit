@@ -248,7 +248,7 @@ const TEST_FILES = ['**/*.test.ts', '**/*.test.tsx'];
 
 const TESTS = [...TEST_FILES, '**/tests/**/*.ts', '**/tests/**/*.tsx'];
 
-const CODE = ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'];
+const CODE = ['**/*.{ts,tsx,js,mjs,cjs}'];
 
 const hinted = (options, hint) => (hint === undefined ? options : { ...options, hint });
 
@@ -321,9 +321,9 @@ const hardened = ({ effects, timers, comments }) => [
  *     `MessageChannel`, `scheduler.postTask` and `scheduler.yield`) refused the
  *     same way but the `allow` globs, its controlled timer module.
  *   - `comments: { files, ignores, directives, hint }`: `skysa/no-comments`,
- *     in `files` (every code file by default) but `ignores`, with `directives`
- *     as regular expression sources for the repo's own tool directives. `{}`
- *     for the defaults.
+ *     in `files` (by default the `.ts`, `.tsx`, `.js`, `.mjs` and `.cjs` this
+ *     lints anyway) but `ignores`, with `directives` as regular expression
+ *     sources for the repo's own tool directives. `{}` for the defaults.
  *   - `hint`, in each: a sentence each of that rule's messages ends with, to
  *     name the repo's own primitives, such as
  *     `'Use the hooks in src/lib/effects.ts.'`. Left out, the message

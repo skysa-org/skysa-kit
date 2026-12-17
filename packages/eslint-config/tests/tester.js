@@ -9,11 +9,22 @@ RuleTester.describe = describe;
 RuleTester.it = it;
 RuleTester.itOnly = it.only;
 
-export const tester = new RuleTester({
+const config = {
 	plugins: { skysa: plugin },
 	languageOptions: {
 		parser: tseslint.parser,
 		parserOptions: { ecmaFeatures: { jsx: true } },
+	},
+};
+
+export const tester = new RuleTester(config);
+
+export const blind = new RuleTester({
+	...config,
+	linterOptions: {
+		noInlineConfig: true,
+		reportUnusedDisableDirectives: 'off',
+		reportUnusedInlineConfigs: 'off',
 	},
 });
 

@@ -8,10 +8,12 @@ import { useCallback, useInsertionEffect, useRef } from 'react';
  * the children's too, already reads the new value. Call it from there, not
  * during render, where it still reads the commit before.
  *
- * Effect cleanups read the new value too, the commit being entered, not the
- * one being left. A cleanup that must act on the value it was set up with,
- * such as a flush that saves under the key being left, uses the value its own
- * effect closed over, not this getter.
+ * The component's own cleanups, and every passive cleanup, the children's
+ * too, read the new value as well: the commit being entered, not the one
+ * being left. A child's layout cleanup runs before the value is written, and
+ * reads the one being left. A cleanup that must act on the value it was set
+ * up with, such as a flush that saves under the key being left, uses the
+ * value its own effect closed over, not this getter.
  */
 export const useLatest = <T>(value: T): (() => T) => {
 	const latest = useRef(value);

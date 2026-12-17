@@ -1,9 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
 
-import { skysa } from '../index.js';
+import { plugin, skysa } from '../index.js';
 
 const root = join(import.meta.dirname, '..');
 const react = { files: ['**/*.tsx'], version: '19.2' };
@@ -29,6 +30,11 @@ const rulesFor = async (options, path) => {
 const severity = (entry) => (Array.isArray(entry) ? entry[0] : entry);
 
 describe('skysa()', () => {
+	it('registers a plugin named and versioned as the package, which keys the cache', () => {
+		const { name, version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+		expect(plugin.meta).toEqual({ name, version });
+	});
+
 	it('switches on no skysa rule without hardening', async () => {
 		expect(await rulesFor({}, 'packages/a/src/b.ts')).toEqual({});
 		expect(await rulesFor({}, 'scripts/x.mjs')).toEqual({});
@@ -110,6 +116,22 @@ describe('skysa()', () => {
 		expect(scripts['skysa/no-timers']).toBeUndefined();
 		const configs = await rulesFor({ hardening }, 'vitest.config.js');
 		expect(severity(configs['skysa/no-comments'])).toBe(2);
+	});
+
+	it('lints no file by default that it would not lint without the comment rule', async () => {
+		const paths = ['x.ts', 'x.tsx', 'x.js', 'x.mjs', 'x.cjs', 'x.jsx', 'x.mts', 'x.cts'];
+		const linted = (options) =>
+			Promise.all(
+				paths.map(async (path) => {
+					const eslint = new ESLint({
+						cwd: root,
+						overrideConfigFile: true,
+						overrideConfig: skysa({ root, react, ...options }),
+					});
+					return [path, (await eslint.calculateConfigForFile(path)) !== undefined];
+				})
+			);
+		expect(await linted({ hardening: { comments: {} } })).toEqual(await linted({}));
 	});
 
 	it('takes the comment rule its files, ignores and directives', async () => {

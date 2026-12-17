@@ -19,11 +19,6 @@
       "count": 64
     }
   },
-  "packages/client/src/index.ts": {
-    "skysa/no-comments": {
-      "count": 6
-    }
-  },
   "packages/client/src/store/connectCode.ts": {
     "skysa/no-comments": {
       "count": 46
@@ -582,11 +577,6 @@
   "packages/server/vitest.config.ts": {
     "skysa/no-comments": {
       "count": 3
-    }
-  },
-  "packages/storage/src/cell.ts": {
-    "skysa/no-comments": {
-      "count": 1
     }
   },
   "packages/storage/src/files/mediaTypes.ts": {

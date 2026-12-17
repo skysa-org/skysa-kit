@@ -5,7 +5,7 @@ import { switchedOff } from '@skysa/eslint-config';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '..');
-const CEILING = 9904;
+const CEILING = 9897;
 const SKIPPED = new Set(['node_modules', 'dist', '.git', '.wrangler', 'coverage']);
 const CODE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/u;
 const RULE_TESTS = 'packages/eslint-config/tests/';
@@ -33,11 +33,11 @@ describe('the lint hardening', () => {
 		expect(rules.filter((rule) => rule !== 'skysa/no-comments')).toEqual([]);
 	});
 
-	it('only shrinks its baseline', () => {
+	it('only shrinks its baseline, with the ceiling lowered in the change that prunes it', () => {
 		const total = Object.values(suppressions)
 			.flatMap((byRule) => Object.values(byRule))
 			.reduce((sum, { count }) => sum + count, 0);
-		expect(total).toBeLessThanOrEqual(CEILING);
+		expect(total).toBe(CEILING);
 	});
 
 	it('baselines only files that are there', () => {

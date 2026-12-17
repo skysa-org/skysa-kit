@@ -158,14 +158,12 @@ export const noTimers = {
 			context.report({ node, messageId, data: { name, allowed: endings[messageId] } });
 		};
 
-		const resolved = (node) => {
-			const found = (scope) =>
-				scope === null
-					? undefined
-					: (scope.references.find(({ identifier }) => identifier === node) ??
-						found(scope.upper));
-			return found(sourceCode.getScope(node));
-		};
+		const references = new Map(
+			sourceCode.scopeManager.scopes.flatMap((scope) =>
+				scope.references.map((reference) => [reference.identifier, reference])
+			)
+		);
+		const resolved = (node) => references.get(node);
 		const isGlobal = (node) => {
 			const reference = resolved(node);
 			return (

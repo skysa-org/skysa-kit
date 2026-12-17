@@ -1,10 +1,3 @@
-/**
- * The API client, the token source, the provider factory and its request deadlines,
- * the scheduler, the relay client, the connect code a device holds and the gate's
- * rules about it, a long run's count, the stores a screen listens to, and the
- * clock and latest-value hook the lint leaves to product code.
- */
-
 export {
 	api,
 	type ApiClient,

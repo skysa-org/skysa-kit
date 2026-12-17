@@ -43,6 +43,42 @@ describe('useLatest', () => {
 		expect(seen).toEqual({ own: [1, 2], childLayout: [1, 2], childPassive: [1, 2] });
 	});
 
+	it("gives a child's layout cleanup the value being left, and every other cleanup the one being entered", () => {
+		const seen: string[] = [];
+		const Child = ({ get, value }: Readonly<{ get: () => number; value: number }>) => {
+			useLayoutEffect(
+				() => () => {
+					seen.push(`child layout cleanup ${get()}`);
+				},
+				[get, value]
+			);
+			useEffect(
+				() => () => {
+					seen.push(`child passive cleanup ${get()}`);
+				},
+				[get, value]
+			);
+			return null;
+		};
+		const Parent = ({ value }: Readonly<{ value: number }>) => {
+			const get = useLatest(value);
+			useLayoutEffect(
+				() => () => {
+					seen.push(`own layout cleanup ${get()}`);
+				},
+				[get, value]
+			);
+			return <Child get={get} value={value} />;
+		};
+		const { rerender } = render(<Parent value={1} />);
+		rerender(<Parent value={2} />);
+		expect(seen).toEqual([
+			'child layout cleanup 1',
+			'own layout cleanup 2',
+			'child passive cleanup 2',
+		]);
+	});
+
 	it('gives a cleanup the value being entered, while its own closure holds the one being left', () => {
 		const flushed: Readonly<{ latest: string; closed: string }>[] = [];
 		const Saver = ({ noteKey }: Readonly<{ noteKey: string }>) => {
