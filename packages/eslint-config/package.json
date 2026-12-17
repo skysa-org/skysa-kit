@@ -1,6 +1,6 @@
 {
 	"name": "@skysa/eslint-config",
-	"version": "1.2.1",
+	"version": "1.2.2",
 	"description": "The lint rules the Skysa apps share, their base tsconfig, and Prettier's settings.",
 	"license": "AGPL-3.0-only",
 	"repository": {
