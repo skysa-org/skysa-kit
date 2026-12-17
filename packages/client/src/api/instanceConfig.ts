@@ -67,8 +67,26 @@ const answering = (
 	};
 };
 
+const sameAnswer = (held: Asked<InstanceConfig>, next: Asked<InstanceConfig>): boolean =>
+	held.kind === next.kind &&
+	(held.kind !== 'answered' ||
+		next.kind !== 'answered' ||
+		JSON.stringify(held.value) === JSON.stringify(next.value));
+
+/**
+ * What `/api/config` says, asked once per client however many components use it.
+ *
+ * `client` must be stable: made once, outside render (at module scope, in a
+ * context, or with `useState(() => createApiClient(...))`). A client made
+ * during render is a new key on every render, so each render sends a request of
+ * its own and nothing is shared between components. An answer equal to the one
+ * held does not render again, which keeps such a caller from looping, but every
+ * render of it still asks the server again.
+ */
 export const useInstanceConfig = (client: Asking): Asked<InstanceConfig> => {
-	const [answered] = useState(() => createStore<Asked<InstanceConfig>>({ kind: 'asking' }));
+	const [answered] = useState(() =>
+		createStore<Asked<InstanceConfig>>({ kind: 'asking' }, sameAnswer)
+	);
 	const watch = useCallback(
 		(listener: () => void) => answering(client, answered, listener),
 		[client, answered]

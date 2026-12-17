@@ -27,6 +27,12 @@ Asked for: refuse all three in lint, with a message that says what to do instead
   Tests drive clocks from outside and may wait.
   A `tests` folder inside source is built and shipped with it, so it is held to both rules like the rest of source.
   `no-effects` refuses `useEffect`, `useLayoutEffect`, `useInsertionEffect` and `useEffectEvent` from `react`: imported by name, renamed or re-exported; reached as a member of the default or namespace import, of the `default` specifier, of `await import('react')`, of a `const` alias of any of these, or of the global `React`, through a type assertion or `!`; and destructured from any of these in a declaration, an assignment or a default parameter.
+  An effect imported or destructured by name is reported at each place it is used, not once where it is bound, so a baseline that counts it per file counts each call: a file that calls it again reports one more problem than its count.
+  A use is any read of the binding outside a type, a call, a bare read, a JSX tag, an object shorthand or an `export { … }` included; a `typeof` in a type is not one.
+  A binding or a member read such as `React.useEffect` handed straight to another name, by a declaration, an `=`, `??=`, `||=` or `&&=`, or a default value (`const go = useEffect`), is followed, and each use of that name is counted in its place.
+  So is one handed over through a type assertion, `!`, a type argument (`useEffect<T>`), the last operand of a comma, an operand of `||`, `&&` or `??`, a branch of `?:`, or `.bind(…)`.
+  A binding or member read with no such use is reported once where it is written, and a re-export from `react` is one problem where it is written.
+  What is counted is the places in the code that name an effect, not the effects that run: an effect named once inside a wrapper function, an object, an array, a class field or a call's argument and reached through it is one problem however often that is called, so the counting narrows the way around a baseline and does not close it.
   `no-timers` refuses `setTimeout`, `setInterval`, `setImmediate`, `requestAnimationFrame`, `requestIdleCallback` and `queueMicrotask`: as globals, which covers `.call`, `.apply`, `.bind` and `Reflect.apply` on one; as members of `globalThis`, `window`, `self` or `global`, through a type assertion, `satisfies`, `!` or a `const` alias, on the object or on a literal key; read from them by `Reflect.get` or `Reflect.get.call` with the timer's name, and through a `Reflect.get` of one of those objects by a literal key, as `Reflect.get(window, 'window').setTimeout`; destructured from them; and imported, re-exported, `import()`ed or `require`d from `timers` or `timers/promises`.
   It also refuses reading one of those global objects by a key worked out at run time, as `globalThis['set' + 'Timeout']`, `window[name]`, a computed key destructured from one, `Reflect.get(window, key)` or a `Reflect.get` whose target or key is spread, since such a read cannot be shown not to be a timer; the same holds for the global `scheduler`.
   That has a message of its own, because it has no timer's name to give and its first remedy is to name the property, so the lint can judge it; it ends as the timer message does, with the hint.
@@ -66,5 +72,9 @@ Asked for: refuse all three in lint, with a message that says what to do instead
 - **An inline disable is the one way around.**
   `no-comments` refuses an `eslint-disable` that names a `skysa/` rule, and one that names no rule.
   A blanket block disable silences the reporter itself, so `@skysa/eslint-config` also exports `switchedOff(code, filename)`, which runs the rule with inline config ignored and returns each comment that switches a `skysa/` rule off, or every rule, however it is laid out over lines.
-  `tests/hardening.test.ts` runs it over every code file of the kit, and an app can do the same.
+  `tests/hardening.test.ts` runs it over every code file of the kit.
+  An app that switches hardening on needs the same test of its own, and without it its baseline does not hold.
+  `eslint-suppressions.json` counts problems per rule per file, so a baselined file can drop one of its comments and add a new effect, or any new `skysa/` problem, under `// eslint-disable-next-line skysa/no-effects -- why`.
+  `no-comments` reports the directive in place of the comment it replaced, and the new effect is never reported, so no count moves and lint passes.
+  Only a test that runs `switchedOff` over the app's files, failing on anything it returns, catches it.
   `noInlineConfig` would close it in ESLint, at the cost of every directive this record keeps.

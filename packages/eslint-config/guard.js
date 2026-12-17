@@ -37,7 +37,10 @@ const finding = (message) =>
  * inline config ignored, so no comment can switch this off; a file it cannot
  * parse, or one it finds no configuration for, such as one under `node_modules`
  * or of another language, is its own finding. `filename` is the file's path,
- * read from the current directory when relative, and may be anywhere.
+ * read from the current directory when relative, and may be anywhere. A repo
+ * with `hardening` on runs it over each of its files in a test that fails on
+ * any finding: lint alone cannot see a baselined file drop a comment and add a
+ * new problem under one.
  */
 export const switchedOff = (code, filename) => {
 	const path = resolve(filename);
