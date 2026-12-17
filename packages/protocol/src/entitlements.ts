@@ -131,7 +131,7 @@ export interface EntitlementSubject {
 	readonly provider: ProviderKind;
 	/** The provider's own id for the account. Stable across reconnects. */
 	readonly accountId: string;
-	/** Whatever the provider calls the account — usually an email address. */
+	/** What people are shown for the account. Two accounts can share it: decide by `accountId`. */
 	readonly displayName: string;
 }
 
