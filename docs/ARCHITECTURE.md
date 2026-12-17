@@ -573,6 +573,8 @@ Keep it boring.
   *Revised in Phase 7:* it took a `userId` until connections stopped aggregating under a user, and an account is what an operator's rule can actually be written about.
   **The OAuth callback asks as well**, once it knows which account it is and before it stores anything: asked only at `/token`, a refused account still left its refresh token sealed in D1, unusable and unreachable, and its owner learned of the refusal when sync failed.
   `connectionId` is absent from the subject when the account has no row yet.
+  A policy decides by `provider` and `accountId`, never by `displayName`: the name is for people to read, and two accounts can share it.
+  Dropbox lets several accounts share one email, so its name is the person, the email and the team (`A (a@b.c) · Acme`), which tells most of them apart and still guarantees nothing.
   A refusal stores nothing — no connection, and no grant, whose hash would otherwise be spent — withdraws the consent just given where the provider has a revoke call, and sends the user back with `?connect=refused`; the operator's `reason` is not carried, since free text in a URL is text anyone can put in a link (its `code` is, below).
   An account that already has a connection keeps it as it was, and `/token` goes on refusing it — and for that account nothing is revoked, because Google's revoke takes every token the user has granted the app, the one sealed in its row included, and a refusal can be a lapse the operator lifts later.
   A seam that throws has not said yes: `?connect=failed`, nothing stored.

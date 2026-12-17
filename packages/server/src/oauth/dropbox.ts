@@ -18,6 +18,8 @@ import type { FetchLike, StorageOAuth, TokenSet } from './types.js';
  * https://www.dropbox.com/developers/documentation/http/documentation#oauth2-authorize
  */
 
+// https://www.dropbox.com/developers/documentation/http/documentation#users-get_current_account
+
 const AUTHORIZE = 'https://www.dropbox.com/oauth2/authorize';
 const TOKEN = 'https://api.dropboxapi.com/oauth2/token';
 const REVOKE = 'https://api.dropboxapi.com/2/auth/token/revoke';
@@ -55,7 +57,18 @@ const tokensFrom = async (
 const accountSchema = z.object({
 	name: z.object({ display_name: nameField }).optional().catch(undefined),
 	email: nameField,
+	team: z.object({ name: nameField }).optional().catch(undefined),
 });
+
+const nameOfAccount = (account: z.infer<typeof accountSchema> | undefined): string => {
+	const person = account?.name?.display_name;
+	const email = account?.email;
+	const who =
+		email === undefined ? person : person === undefined ? email : `${person} (${email})`;
+	const team = account?.team?.name;
+	if (who === undefined) return team === undefined ? 'Dropbox' : `Dropbox · ${team}`;
+	return team === undefined ? who : `${who} · ${team}`;
+};
 
 export const dropboxOAuth: StorageOAuth = {
 	authorizeUrl: (credentials, input) =>
@@ -103,7 +116,7 @@ export const dropboxOAuth: StorageOAuth = {
 	 */
 	revokeToken: (doFetch, accessToken) => revokeByBearer(doFetch, REVOKE, accessToken),
 
-	/** What the connection is called in the UI. Falls back rather than failing. */
+	/** The person, email and team the connection is shown as; never what decides. Falls back. */
 	accountName: async (doFetch, tokens) => {
 		const response = await doFetch('https://api.dropboxapi.com/2/users/get_current_account', {
 			method: 'POST',
@@ -112,6 +125,6 @@ export const dropboxOAuth: StorageOAuth = {
 
 		if (response === undefined || !response.ok) return 'Dropbox';
 		const body = parseJson(await response.text().catch(() => ''), accountSchema);
-		return body?.email ?? body?.name?.display_name ?? 'Dropbox';
+		return nameOfAccount(body);
 	},
 };
