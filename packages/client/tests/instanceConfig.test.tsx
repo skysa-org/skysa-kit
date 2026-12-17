@@ -1,4 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { InstanceConfig } from '../src/api/client.js';
@@ -74,5 +76,13 @@ describe('useInstanceConfig', () => {
 			await before.promise;
 		});
 		expect(result.current).toEqual({ kind: 'answered', value: DRIVE });
+	});
+
+	it('renders on a server as still asking, and asks nothing there', () => {
+		const client = { config: vi.fn(() => Promise.resolve(DROPBOX)) };
+		const Shown = () => createElement('p', null, useInstanceConfig(client).kind);
+
+		expect(renderToString(createElement(Shown))).toBe('<p>asking</p>');
+		expect(client.config).not.toHaveBeenCalled();
 	});
 });

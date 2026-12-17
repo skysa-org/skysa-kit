@@ -11,6 +11,9 @@
 	"type": "module",
 	"files": [
 		"index.js",
+		"plugin.js",
+		"guard.js",
+		"rules",
 		"tsconfig.base.json",
 		"prettier.json"
 	],
@@ -22,6 +25,9 @@
 	"publishConfig": {
 		"access": "public",
 		"provenance": true
+	},
+	"scripts": {
+		"test": "vitest run"
 	},
 	"dependencies": {
 		"@eslint/js": "^10.0.1",
@@ -45,5 +51,8 @@
 		"prettier": {
 			"optional": true
 		}
+	},
+	"devDependencies": {
+		"vitest": "catalog:"
 	}
 }

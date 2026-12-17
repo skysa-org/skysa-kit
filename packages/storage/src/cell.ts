@@ -12,6 +12,5 @@ export interface Cell<T> {
 	current: T;
 }
 
-// The one object literal of this shape; everywhere else, ESLint asks for this.
-// eslint-disable-next-line no-restricted-syntax
+// eslint-disable-next-line no-restricted-syntax -- the one `{ current }` literal, which the rule sends everywhere else here
 export const cell = <T>(initial: T): Cell<T> => ({ current: initial });

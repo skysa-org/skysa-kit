@@ -12,6 +12,11 @@ import unusedImports from 'eslint-plugin-unused-imports';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+import { plugin } from './plugin.js';
+
+export { plugin };
+export { switchedOff } from './guard.js';
+
 /**
  * Syntax refused everywhere. A named list because flat config *replaces* a
  * rule's options rather than merging them: a block that sets
@@ -239,6 +244,59 @@ const typescriptRules = {
 /** Where the code that ships lives, in every package of the repo using this. */
 const SOURCE = ['**/src/**/*.ts', '**/src/**/*.tsx'];
 
+const TEST_FILES = ['**/*.test.ts', '**/*.test.tsx'];
+
+const TESTS = [...TEST_FILES, '**/tests/**/*.ts', '**/tests/**/*.tsx'];
+
+const CODE = ['**/*.{ts,tsx,js,mjs,cjs}'];
+
+const hinted = (options, hint) => (hint === undefined ? options : { ...options, hint });
+
+const hardened = ({ effects, timers, comments }) => [
+	...(effects === undefined
+		? []
+		: [
+				{
+					files: effects.files ?? SOURCE,
+					ignores: [...TEST_FILES, ...(effects.allow ?? [])],
+					rules: {
+						'skysa/no-effects': [
+							'error',
+							hinted({ allowed: effects.allow ?? [] }, effects.hint),
+						],
+					},
+				},
+			]),
+	...(timers === undefined
+		? []
+		: [
+				{
+					files: timers.files ?? SOURCE,
+					ignores: [...TEST_FILES, ...(timers.allow ?? [])],
+					rules: {
+						'skysa/no-timers': [
+							'error',
+							hinted({ allowed: timers.allow ?? [] }, timers.hint),
+						],
+					},
+				},
+			]),
+	...(comments === undefined
+		? []
+		: [
+				{
+					files: comments.files ?? CODE,
+					ignores: comments.ignores ?? [],
+					rules: {
+						'skysa/no-comments': [
+							'error',
+							hinted({ directives: comments.directives ?? [] }, comments.hint),
+						],
+					},
+				},
+			]),
+];
+
 /**
  * The lint every Skysa repo shares, with the repo's own blocks between it and
  * Prettier's, which must come last.
@@ -252,8 +310,34 @@ const SOURCE = ['**/src/**/*.ts', '**/src/**/*.tsx'];
  *   `no-restricted-syntax`. A block of the repo's own that sets it spreads
  *   `RESTRICTED_SYNTAX` (and `CELL_SYNTAX` in source) and its own list too.
  * - `blocks`: the repo's own config blocks: its boundaries and layers.
+ * - `hardening`: the `skysa/*` rules the repo switches on, each by its key, and
+ *   each after `blocks`, so a block of the repo's cannot switch it off.
+ *   - `effects: { files, allow, hint }`: `skysa/no-effects`, React's effects
+ *     and `useEffectEvent` refused in `files` (`SOURCE` by default) but the
+ *     `.test.` files and the `allow` globs, its controlled hooks. A `tests`
+ *     folder in source is source.
+ *   - `timers: { files, allow, hint }`: `skysa/no-timers`, the platform's
+ *     timers and the deferrals that stand in for one (`Promise.resolve().then`,
+ *     `MessageChannel`, `scheduler.postTask` and `scheduler.yield`) refused the
+ *     same way but the `allow` globs, its controlled timer module.
+ *   - `comments: { files, ignores, directives, hint }`: `skysa/no-comments`,
+ *     in `files` (by default the `.ts`, `.tsx`, `.js`, `.mjs` and `.cjs` this
+ *     lints anyway) but `ignores`, with `directives` as regular expression
+ *     sources for the repo's own tool directives. `{}` for the defaults.
+ *   - `hint`, in each: a sentence each of that rule's messages ends with, to
+ *     name the repo's own primitives, such as
+ *     `'Use the hooks in src/lib/effects.ts.'`. Left out, the message
+ *     is the rule's own.
+ *   A key left out leaves its rule off; the plugin is registered either way.
  */
-export const skysa = ({ root, ignores = [], react: reactCode, syntax = [], blocks = [] }) =>
+export const skysa = ({
+	root,
+	ignores = [],
+	react: reactCode,
+	syntax = [],
+	blocks = [],
+	hardening = {},
+}) =>
 	tseslint.config(
 		{
 			ignores: [
@@ -267,6 +351,8 @@ export const skysa = ({ root, ignores = [], react: reactCode, syntax = [], block
 		},
 
 		js.configs.recommended,
+
+		{ plugins: { skysa: plugin } },
 
 		// ---- TypeScript -----------------------------------------------------
 
@@ -379,7 +465,7 @@ export const skysa = ({ root, ignores = [], react: reactCode, syntax = [], block
 			// Vitest's `describe`/`it` callbacks are inherently imperative — shared
 			// setup captured in a closure, table-driven loops over fixtures read
 			// from disk. Code that ships keeps full enforcement.
-			files: ['**/*.test.ts', '**/*.test.tsx', '**/tests/**/*.ts', '**/tests/**/*.tsx'],
+			files: TESTS,
 			rules: {
 				'functional/no-let': 'off',
 				'functional/no-loop-statements': 'off',
@@ -398,6 +484,8 @@ export const skysa = ({ root, ignores = [], react: reactCode, syntax = [], block
 		},
 
 		...blocks,
+
+		...hardened(hardening),
 
 		// Must stay last: turns off every rule that would fight Prettier.
 		prettierConfig

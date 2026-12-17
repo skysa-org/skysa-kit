@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hashCredential, MAX_GRANTS_PER_CONNECTION } from '../src/credentials.js';
 import { importSecretKey, ticketKey } from '../src/crypto.js';
 import { createDb, schema } from '../src/db/client.js';
-import { RELAY_SOCKET_MS } from '../src/relay/hub.js';
+import { closeSockets, RELAY_SOCKET_MS } from '../src/relay/hub.js';
 import { issueTicket, readTicket, TICKET_SECONDS } from '../src/relay/ticket.js';
 import { buildApp, newCredential, recordingHub, SECRETS_KEY, testConfig } from './harness.js';
 
@@ -349,6 +349,27 @@ describe('GET /api/relay', () => {
 });
 
 describe('closing sockets when a grant goes', () => {
+	it('logs a hub that throws or rejects, and does not fail the revoke', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const connect = () => Promise.reject(new Error('unused'));
+		const throws = {
+			connect,
+			revoke: () => {
+				throw new Error('hub gone');
+			},
+		};
+		const rejects = { connect, revoke: () => Promise.reject(new Error('hub gone')) };
+
+		await expect(closeSockets(throws, 'c1', ['g1'])).resolves.toBeUndefined();
+		await expect(closeSockets(rejects, 'c1')).resolves.toBeUndefined();
+
+		expect(logged.mock.calls).toEqual([
+			['closing relay sockets failed: Error: hub gone'],
+			['closing relay sockets failed: Error: hub gone'],
+		]);
+		logged.mockRestore();
+	});
+
 	it('closes the sockets of a device revoked from another', async () => {
 		const app = relayApp();
 		const mine = await app.connect();

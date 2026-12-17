@@ -8,6 +8,7 @@ import {
 	type FetchLike,
 } from '@skysa/storage';
 
+import { setTimer } from '../timers.js';
 import type { ProviderFactory } from './scheduler.js';
 
 /**
@@ -82,15 +83,15 @@ const eitherSignal = (...signals: AbortSignal[]): AbortSignal => {
 const deadline = (ms: number, init: RequestInit, timedOut: () => string) => {
 	const controller = new AbortController();
 	const credit = cell(0);
-	const timer = cell<ReturnType<typeof setTimeout> | undefined>(undefined);
+	const cancel = cell<(() => void) | undefined>(undefined);
 	const due = (): void => {
 		const earned = credit.current;
 		credit.current = 0;
 		// The timeout's words reach the storage panel, as what went wrong.
-		if (earned > 0) timer.current = setTimeout(due, earned);
+		if (earned > 0) cancel.current = setTimer(due, earned);
 		else controller.abort(new DOMException(timedOut(), 'TimeoutError'));
 	};
-	timer.current = setTimeout(due, ms + sending(init.body) / SLOWEST_BYTES_PER_MS);
+	cancel.current = setTimer(due, ms + sending(init.body) / SLOWEST_BYTES_PER_MS);
 	return {
 		signal: controller.signal,
 		received: (bytes: number) => {
@@ -98,7 +99,7 @@ const deadline = (ms: number, init: RequestInit, timedOut: () => string) => {
 		},
 		/** Nothing more to wait for: the request failed, or its answer has been read. */
 		done: () => {
-			clearTimeout(timer.current);
+			cancel.current?.();
 		},
 	};
 };

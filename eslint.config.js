@@ -177,6 +177,11 @@ export default skysa({
 		'packages/server/migrations/**',
 	],
 	react: { files: ['packages/client/**/*.ts', 'packages/client/**/*.tsx'], version: '19.3.0' },
+	hardening: {
+		effects: { allow: ['packages/client/src/effects.ts'] },
+		timers: { allow: ['packages/client/src/timers.ts'] },
+		comments: {},
+	},
 	blocks: [
 		// ---- Between the packages ------------------------------------------
 
@@ -185,6 +190,7 @@ export default skysa({
 				'packages/*/{src,tests}/**/*.{ts,tsx}',
 				'packages/*/scripts/**/*.mjs',
 				'packages/*/*.js',
+				'packages/eslint-config/{rules,tests}/**/*.js',
 			],
 			plugins: { kit: { rules: { edges: EDGES } } },
 			rules: { 'kit/edges': 'error' },

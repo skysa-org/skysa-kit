@@ -14,7 +14,7 @@ They were written for [skysa-notes](https://github.com/skysa-org/skysa-notes) an
 | `@skysa/storage` | The storage adapter interface and its errors, one adapter per provider, and below them names, paths, the marker and hashing. |
 | `@skysa/sync` | The sync engine and its store port, over a document format the app supplies. |
 | `@skysa/server` | The server as a library for Cloudflare Workers (Hono, D1), one connect flow per provider, and the D1 migrations. |
-| `@skysa/client` | The client's side of sync: the API client, the token source, the provider factory, the scheduler, the relay client, and the credential a device holds. |
+| `@skysa/client` | The client's side of sync: the API client, the token source, the provider factory, the scheduler, the relay client, the credential a device holds, and the clock (`setTimer`, `sleep`, `afterThis`) and `useLatest` hook the lint leaves to product code. |
 | `@skysa/pwa` | The brand's Vite plugin, the web app manifest and the service worker's options, and the bundle budget. |
 | `@skysa/eslint-config` | The lint rules the Skysa apps share, their base tsconfig, and Prettier's settings. |
 

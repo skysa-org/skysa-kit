@@ -1,6 +1,7 @@
 import { MAX_CONNECT_CODE } from '@skysa/protocol';
 import { cell } from '@skysa/storage';
 
+import { afterThis } from '../timers.js';
 import { createEmitter } from './emitter.js';
 
 /**
@@ -150,7 +151,7 @@ export const heldConnectCodeRecord = (now = Date.now()): HeldConnectCode | undef
 	if (held.until > now) return held;
 	if (!forgetting.current) {
 		forgetting.current = true;
-		queueMicrotask(() => {
+		afterThis(() => {
 			forgetting.current = false;
 			forgetLapsedConnectCode();
 		});

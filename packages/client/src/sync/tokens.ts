@@ -2,6 +2,7 @@ import { AuthError, cell } from '@skysa/storage';
 
 import type { AccessToken, ApiClient, Refusal, Result } from '../api/client.js';
 import { credentialFor, type CredentialStore } from '../store/credentials.js';
+import { afterThis } from '../timers.js';
 
 /**
  * Provider access tokens for one connection, minted by `apps/api` and held in
@@ -98,7 +99,7 @@ export const createTokenSource = (options: TokenSourceOptions): TokenSource => {
 		if (same(standing.current, next)) return;
 		standing.current = next;
 		const { onStanding } = options;
-		if (onStanding !== undefined) queueMicrotask(onStanding);
+		if (onStanding !== undefined) afterThis(onStanding);
 	};
 
 	const usable = (token: AccessToken | undefined): token is AccessToken =>

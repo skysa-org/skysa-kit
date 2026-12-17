@@ -1,10 +1,3 @@
-/**
- * The API client, the token source, the provider factory and its request
- * deadlines, the scheduler, the relay client, the connect code a device holds
- * and the gate's rules about it, a long run's count, and the stores a screen
- * listens to.
- */
-
 export {
 	api,
 	type ApiClient,
@@ -25,6 +18,7 @@ export {
 	type ConnectCodeOutcome,
 	useConnectCodeHeldUntil,
 } from './connect/gate.js';
+export { useLatest } from './effects.js';
 export {
 	connectCodeAskedAt,
 	connectCodeHeldUntil,
@@ -67,3 +61,4 @@ export {
 } from './sync/scheduler.js';
 export type { TokenStates } from './sync/tokens.js';
 export { keepAwakeWhileSyncing } from './sync/wakeLock.js';
+export { afterThis, setTimer, sleep } from './timers.js';

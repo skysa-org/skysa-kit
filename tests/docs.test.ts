@@ -36,7 +36,7 @@ const CURRENT = [
 ];
 const CITING = [
 	...PACKAGES.flatMap((folder) =>
-		['src', 'tests', 'scripts']
+		['src', 'tests', 'scripts', 'rules']
 			.map((part) => join(folder, part))
 			.filter((path) => existsSync(join(ROOT, path)))
 	)
@@ -125,7 +125,7 @@ const citedAnchors = (text: string): readonly string[] =>
  * apps' paths and its core's, its documents and records, and its issues.
  */
 const NOTES_ONLY =
-	/apps\/(?:api|web)\/|packages\/core\b|@skysa\/core\b|docs\/(?:history|self-hosting|google-oauth)\.md|(?:docs\/decisions\/|record )(?!0003)\d{4}/u;
+	/apps\/(?:api|web)\/|packages\/core\b|@skysa\/core\b|docs\/(?:history|self-hosting|google-oauth)\.md|(?:docs\/decisions\/|record )(?!000[34])\d{4}/u;
 const unattributed = (text: string): readonly string[] =>
 	unwrapped(text)
 		.split(/(?<=[.;:!?])\s+|\s+-\s+/u)

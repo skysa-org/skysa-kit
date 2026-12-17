@@ -53,9 +53,9 @@ export const closeSockets = async (
 	grantIds?: readonly string[]
 ): Promise<void> => {
 	if (hub === undefined || grantIds?.length === 0) return;
-	await Promise.resolve()
-		.then(() => hub.revoke(connectionId, grantIds))
-		.catch((error: unknown) => {
-			logFailure('closing relay sockets failed', error);
-		});
+	try {
+		await hub.revoke(connectionId, grantIds);
+	} catch (error: unknown) {
+		logFailure('closing relay sockets failed', error);
+	}
 };
