@@ -329,6 +329,11 @@ const hardened = ({ effects, timers, comments }) => [
  *     `'Use the hooks in src/lib/effects.ts.'`. Left out, the message
  *     is the rule's own.
  *   A key left out leaves its rule off; the plugin is registered either way.
+ *   A repo that switches any on also needs a test that runs `switchedOff` over
+ *   its files and fails on what it returns: `eslint-suppressions.json` counts
+ *   per rule per file, so a baselined file can drop a comment and add a new
+ *   problem under an `eslint-disable-next-line skysa/…`, which leaves every
+ *   count unchanged, and lint passes with the rule switched off there.
  */
 export const skysa = ({
 	root,

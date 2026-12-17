@@ -19,6 +19,11 @@ const config = {
 
 export const tester = new RuleTester(config);
 
+export const plain = new RuleTester({
+	plugins: { skysa: plugin },
+	languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+});
+
 export const blind = new RuleTester({
 	...config,
 	linterOptions: {

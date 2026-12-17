@@ -78,6 +78,50 @@ describe('useInstanceConfig', () => {
 		expect(result.current).toEqual({ kind: 'answered', value: DRIVE });
 	});
 
+	it('settles, rather than looping, for a client made during render', async () => {
+		const config = vi.fn(() => Promise.resolve<InstanceConfig>({ providers: ['dropbox'] }));
+		const renders = { count: 0 };
+		const { result, rerender } = renderHook(() => {
+			renders.count += 1;
+			if (renders.count > 50) throw new Error(`looping: ${String(renders.count)} renders`);
+			return useInstanceConfig({ config });
+		});
+
+		await waitFor(() => {
+			expect(result.current).toEqual({ kind: 'answered', value: DROPBOX });
+		});
+		await act(async () => {
+			await Promise.resolve();
+		});
+		expect(renders.count).toBeLessThanOrEqual(3);
+		expect(config.mock.calls.length).toBeLessThanOrEqual(3);
+
+		rerender();
+		await act(async () => {
+			await Promise.resolve();
+		});
+		expect(result.current).toEqual({ kind: 'answered', value: DROPBOX });
+		expect(renders.count).toBeLessThanOrEqual(5);
+	});
+
+	it('settles as unreachable for a client made during render that cannot reach', async () => {
+		const config = vi.fn(() => Promise.reject<InstanceConfig>(new TypeError('offline')));
+		const renders = { count: 0 };
+		const { result } = renderHook(() => {
+			renders.count += 1;
+			if (renders.count > 50) throw new Error(`looping: ${String(renders.count)} renders`);
+			return useInstanceConfig({ config });
+		});
+
+		await waitFor(() => {
+			expect(result.current).toEqual({ kind: 'unreachable' });
+		});
+		await act(async () => {
+			await Promise.resolve();
+		});
+		expect(renders.count).toBeLessThanOrEqual(3);
+	});
+
 	it('renders on a server as still asking, and asks nothing there', () => {
 		const client = { config: vi.fn(() => Promise.resolve(DROPBOX)) };
 		const Shown = () => createElement('p', null, useInstanceConfig(client).kind);

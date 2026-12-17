@@ -18,6 +18,7 @@ const WRAPPERS = new Set([
 	'TSAsExpression',
 	'TSSatisfiesExpression',
 	'TSTypeAssertion',
+	'TSInstantiationExpression',
 ]);
 const unwrap = (node) => (WRAPPERS.has(node.type) ? unwrap(node.expression) : node);
 
@@ -96,6 +97,99 @@ export const noEffects = {
 			return found(sourceCode.getScope(node));
 		};
 
+		const variableOf = (identifier) => {
+			const within = (scope) => {
+				if (scope === null) return null;
+				const declared = scope.set.get(identifier.name);
+				if (declared?.identifiers.includes(identifier)) return declared;
+				const reference = scope.references.find((found) => found.identifier === identifier);
+				return reference === undefined ? within(scope.upper) : reference.resolved;
+			};
+			return within(sourceCode.getScope(identifier));
+		};
+		const inTypeQuery = (node) =>
+			node.type === 'TSQualifiedName'
+				? inTypeQuery(node.parent)
+				: node.type === 'TSTypeQuery';
+		const counted = (variable) =>
+			variable.references
+				.filter(
+					(reference) =>
+						reference.isRead() &&
+						!reference.isWrite() &&
+						reference.isValueReference !== false &&
+						!inTypeQuery(reference.identifier.parent)
+				)
+				.map((reference) => reference.identifier)
+				.filter((identifier, at, all) => all.indexOf(identifier) === at);
+		const passes = (node) => {
+			const { parent } = node;
+			if (WRAPPERS.has(parent.type)) return parent.expression === node;
+			if (parent.type === 'SequenceExpression') return parent.expressions.at(-1) === node;
+			if (parent.type === 'LogicalExpression') return true;
+			if (parent.type === 'ConditionalExpression') return parent.test !== node;
+			return false;
+		};
+		const bound = (node) =>
+			node.parent.type === 'MemberExpression' &&
+			node.parent.object === node &&
+			propertyOf(node.parent) === 'bind' &&
+			node.parent.parent.type === 'CallExpression' &&
+			node.parent.parent.callee === node.parent;
+		const outermost = (node) => {
+			if (passes(node)) return outermost(node.parent);
+			if (bound(node)) return outermost(node.parent.parent);
+			return node;
+		};
+		const ASSIGNS = new Set(['=', '??=', '||=', '&&=']);
+		const aliasOf = (identifier) => {
+			const node = outermost(identifier);
+			const { parent } = node;
+			if (
+				parent.type === 'VariableDeclarator' &&
+				parent.init === node &&
+				parent.id.type === 'Identifier'
+			)
+				return variableOf(parent.id);
+			if (
+				parent.type === 'AssignmentExpression' &&
+				ASSIGNS.has(parent.operator) &&
+				parent.right === node &&
+				parent.left.type === 'Identifier'
+			)
+				return variableOf(parent.left);
+			if (
+				parent.type === 'AssignmentPattern' &&
+				parent.right === node &&
+				parent.left.type === 'Identifier'
+			)
+				return variableOf(parent.left);
+			return null;
+		};
+		const sites = (variable, seen) =>
+			counted(variable).flatMap((identifier) => {
+				const alias = aliasOf(identifier);
+				if (alias === null || seen.has(alias)) return [identifier];
+				const further = sites(alias, new Set([...seen, alias]));
+				return further.length === 0 ? [identifier] : further;
+			});
+		const said = new Set();
+		const spend = (variable, fallback, name) => {
+			const found =
+				variable === null || variable === undefined
+					? []
+					: sites(variable, new Set([variable]));
+			if (found.length === 0) {
+				report(fallback, name);
+				return;
+			}
+			found.forEach((identifier) => {
+				if (said.has(identifier)) return;
+				said.add(identifier);
+				report(identifier, name);
+			});
+		};
+
 		const fromReact = (source) => source?.type === 'Literal' && sources.has(source.value);
 		const isReact = (wrapped, seen = new Set()) => {
 			const node = unwrap(wrapped);
@@ -132,7 +226,13 @@ export const noEffects = {
 			pattern.properties
 				.filter((property) => EFFECTS.has(keyOf(property)))
 				.forEach((property) => {
-					report(property, keyOf(property));
+					const target =
+						property.value.type === 'AssignmentPattern'
+							? property.value.left
+							: property.value;
+					if (target.type === 'Identifier')
+						spend(variableOf(target), property, keyOf(property));
+					else report(property, keyOf(property));
 				});
 		};
 
@@ -147,7 +247,11 @@ export const noEffects = {
 							EFFECTS.has(nameOf(specifier.imported))
 					)
 					.forEach((specifier) => {
-						report(specifier, nameOf(specifier.imported));
+						spend(
+							sourceCode.getDeclaredVariables(specifier)[0],
+							specifier,
+							nameOf(specifier.imported)
+						);
 					});
 			},
 			ExportNamedDeclaration: (node) => {
@@ -168,8 +272,11 @@ export const noEffects = {
 			},
 			MemberExpression: (node) => {
 				const name = propertyOf(node);
-				if (name !== undefined && EFFECTS.has(name) && isReact(node.object))
-					report(node, name);
+				if (name !== undefined && EFFECTS.has(name) && isReact(node.object)) {
+					const alias = aliasOf(node);
+					if (alias === null) report(node, name);
+					else spend(alias, node, name);
+				}
 			},
 			VariableDeclarator: (node) => {
 				destructured(node.id, node.init);
